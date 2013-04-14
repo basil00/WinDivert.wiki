@@ -28,8 +28,10 @@
 <li><a href="#divert_icmpv6hdr">6.4 DIVERT_ICMPV6HDR</a></li>
 <li><a href="#divert_tcphdr">6.5 DIVERT_TCPHDR</a></li>
 <li><a href="#divert_udphdr">6.6 DIVERT_UDPHDR</a></li>
-<li><a href="#divert_helper_parse">6.7 DivertHelperParse</a></li>
-<li><a href="#divert_helper_calc_checksums">6.8 DivertHelperCalcChecksums</a></li>
+<li><a href="#divert_helper_parse_packet">6.7 DivertHelperParsePacket</a></li>
+<li><a href="#divert_help_parse_ipv4_address">6.8 DivertHelperParseIPv4Address</li>
+<li><a href="#divert_help_parse_ipv6_address">6.9 DivertHelperParseIPv6Address</li>
+<li><a href="#divert_helper_calc_checksums">6.10 DivertHelperCalcChecksums</a></li>
 </ul>
 <li><a href="#filter_language">7. Filter Language</a></li>
 <ul>
@@ -44,7 +46,7 @@
 <hr>
 <a name="introduction"><h2>1. Introduction</h2></a>
 <p>
-WinDivert is a user-mode
+WinDivert is a user-mode 
 capture/sniffing/modification/blocking/re-injection package for
 Windows Vista, Windows Server 2008, and Windows 7.
 WinDivert can be used to implement user-mode packet filters, packet sniffers,
@@ -82,8 +84,8 @@ The source code for WinDivert is available for download at
 </blockquote>
 To build the WinDivert package from source:
 <ol>
-<li> Download and install the latest <a href="http://www.microsoft.com/whdc/devtools/wdk/default.mspx">
-Windows Driver Kit</a>.</li>
+<li> Download and install <a href="http://www.microsoft.com/whdc/devtools/wdk/default.mspx">
+Windows Driver Kit 7.1.0</a>.</li>
 <li> Open a <i>Free Build Environment</i> console (or
     <i>Checked Build Environment</i> for debugging).</li>
 <li> In the WinDivert package root directory, run the command:
@@ -106,6 +108,7 @@ This will build the following files and place them in the
 are only compatible with programs compiled with the WDDK compiler.
 See below for Visual Studio 2010 and MinGW support.
 </p>
+
 <a name="driver_signing"><h3>2.2 Driver Signing</h3></a>
 <p>
 Before the WinDivert package can be used, the <tt>WinDivert.sys</tt> driver
@@ -122,9 +125,9 @@ href="http://msdn.microsoft.com/en-us/library/windows/hardware/ff553467%28v=vs.8
 Test Signing a Driver Package</a> for more information.
 In summary, the steps are:
 <ol>
-    <li> Download and install the latest
+    <li> Download and install
 <a href="http://msdn.microsoft.com/en-us/windows/hardware/gg487428.aspx">Windows
-    Driver Kit</a>.</li>
+    Driver Kit 7.1.0</a>.</li>
     <li> Open a WDK <i>Build Environment</i> console as Administrator.</li>
     <li> Run the <tt>MakeCert.exe</tt> tool to create a test certificate, e.g.
     with:
@@ -233,6 +236,7 @@ To use the WinDivert package, a program/application must:
 <li> Link or dynamically load the <tt>WinDivert.dll</tt> dynamic link
 library.</li>
 </ol>
+
 <a name="divert_address"><h3>5.1 DIVERT_ADDRESS</h3></a>
 <table border="1" cellpadding="5"><tr><td>
 <pre>
@@ -294,6 +298,48 @@ HANDLE <b>DivertOpen</b>(
 A valid WinDivert handle on success, or
 <tt>INVALID_HANDLE_VALUE</tt> if an error occurred.
 Use <tt>GetLastError()</tt> to get the reason for the error.
+Common errors include:
+<center>
+<table border="1" cellpadding="5" width="75%">
+<tr>
+<td>
+<tt>ERROR_INVALID_PARAMETER</tt>
+</td>
+<td>
+This indicates an invalid packet filter string, layer, priority, or flags.
+</td>
+</tr>
+<tr>
+<td>
+<tt>ERROR_FILE_NOT_FOUND</tt>
+</td>
+<td>
+One or more of the <tt>WinDivert.sys</tt>,
+<tt>WinDivert.inf</tt>, and <tt>WdfCoInstaller*.dll</tt> files were not
+found.
+</td>
+</tr>
+<tr>
+<td>
+<tt>ERROR_ACCESS_DENIED</tt>
+</td>
+<td>
+The calling application does not have Administrator privileges.
+</td>
+</tr>
+<tr>
+<td>
+<tt>ERROR_INVALID_IMAGE_HASH</tt>
+</td>
+<td>
+The <tt>WinDivert.sys</tt> driver does not have a valid digital signature
+(see the <a href="#driver_signing">driver signing requirements</a> above),
+or <tt>WinDivert.sys</tt> is the wrong version, i.e. 32-bit on
+64-bit Windows or vice versa.
+</td>
+</tr>
+</table>
+</center>
 </p><p>
 <b>Remarks</b><br>
 Opens a WinDivert handle for the given filter.
@@ -381,7 +427,7 @@ WinDivert <a href="#filter_language">filter language</a>.
 </tr>
 </table>
 </center>
-If both <tt>DIVERT_FLAG_SNIFF</tt> and <tt>DIVERT_FLAG_DROP</tt> flags
+If both <tt>DIVERT_FLAG_SNIFF</tt> and <tt>DIVERT_FLAG_DROP</tt> flags 
 are set, the WinDivert handle will be in "passthru" mode that neither
 captures nor drops any packet.
 Such a handle is useful for applications that only require packet injection.
@@ -467,7 +513,7 @@ BOOL <b>DivertSend</b>(
 <li> <tt>handle</tt>: A valid WinDivert handle created by
      <a href="#divert_open"><tt>DivertOpen()</tt></a>.</li>
 <li> <tt>pPacket</tt>: A buffer containing the packet to be injected.</li>
-<li> <tt>packetLen</tt>: The total length of the buffer <tt>pPacket</tt>.</li>
+<li> <tt>packetLen</tt>: The total length of the buffer <tt>pPacket</tt>.</li> 
 <li> <tt>pAddr</tt>: The <tt>DIVERT_ADDRESS</tt> for the injected packet.</li>
 <li> <tt>sendLen</tt>: The total number of bytes injected.
      Can be <tt>NULL</tt> if this information is not required.</li>
@@ -493,7 +539,7 @@ this computer).
 Else, if <tt>Direction</tt> is <tt>DIVERT_DIRECTION_INBOUND</tt>,
 the packet is injected into the <i>inbound</i> path (i.e. a packet arriving at
 this computer).
-Note that the <tt>Direction</tt> field, and <i>not</i> the IP addresses in
+Note that the <tt>Direction</tt> field, and <i>not</i> the IP addresses in 
 the injected packet, is used to determine the packet's direction.
 </p><p>
 For packets injected into the <i>inbound</i> path, the <tt>IfIdx</tt> and
@@ -571,7 +617,7 @@ Currently, the following WinDivert parameters are defined.
 <td>
 Sets the maximum length of the packet queue for
 <a href="#divert_recv"><tt>DivertRecv()</tt></a>.
-Currently the default value is 512, the minimum is 1, and the maximum
+Currently the default value is 512, the minimum is 1, and the maximum 
 is 8192.
 </td>
 </tr>
@@ -584,7 +630,7 @@ Sets the minimum time, in milliseconds, a packet can be queued before it is
 automatically dropped.
 Packets cannot be queued indefinitely, and ideally, packets should be
 processed by the application as soon as is possible.
-Note that this sets the <i>minimum</i> time a packet can be queued before
+Note that this sets the <i>minimum</i> time a packet can be queued before 
 it can be dropped.
 The actual time may be exceed this value.
 Currently the default value is 256, the minimum is 32, and the maximum is
@@ -811,10 +857,10 @@ UDP header definition.
 </p>
 </dl></dd>
 
-<a name="divert_helper_parse"><h3>6.7 DivertHelperParse</h3></a>
+<a name="divert_helper_parse_packet"><h3>6.7 DivertHelperParsePacket</h3></a>
 <table border="1" cellpadding="5"><tr><td>
 <pre>
-BOOL <b>DivertHelperParse</b>(
+BOOL <b>DivertHelperParsePacket</b>(
     __in PVOID pPacket,
     __in UINT packetLen,
     __out_opt PDIVERT_IPHDR *ppIpHdr,
@@ -868,7 +914,66 @@ Any non-<tt>NULL</tt> pointer that is returned
 This function does not do any verification of the header/payload contents
 beyond checking the header length and any other minimal information required
 for parsing.
-<p><a name="divert_helper_calc_checksums"><h3>6.8 DivertHelperCalcChecksums</h3></a>
+<p>
+</dd></dl>
+
+<a name="divert_help_parse_ipv4_address"><h3>6.8 DivertHelperParseIPv4Address</h3></a>
+<table border="1" cellpadding="5"><tr><td>
+<pre>
+BOOL <b>DivertHelperParseIPv4Address</b>(
+    __in const char *addrStr,
+    __out_opt UINT32 *pAddr
+);
+</pre>
+</td></tr></table>
+<dl><dd>
+<p>
+<b>Parameters</b><br>
+<ul>
+<li> <tt>addrStr</tt>: The address string.</li>
+<li> <tt>pAddr</tt>: Output address.</li>
+</ul>
+</p><p>
+<b>Return Value</b><br>
+<tt>TRUE</tt> if successful, <tt>FALSE</tt> if an error occurred.
+Use <tt>GetLastError()</tt> to get the reason for the error.
+</p><p>
+<b>Remarks</b><br>
+Parses an IPv4 address stored in <tt>addrStr</tt>.
+If non-<tt>NULL</tt>, the result is stored in <tt>pAddr</tt>.
+</p>
+<dd></dl>
+
+<a name="divert_help_parse_ipv6_address"><h3>6.9 DivertHelperParseIPv6Address</h3></a>
+<table border="1" cellpadding="5"><tr><td>
+<pre>
+BOOL <b>DivertHelperParseIPv6Address</b>(
+    __in const char *addrStr,
+    __out_opt UINT32 *pAddr
+);
+</pre>
+</td></tr></table>
+<dl><dd>
+<p>
+<b>Parameters</b><br>
+<ul>
+<li> <tt>addrStr</tt>: The address string.</li>
+<li> <tt>pAddr</tt>: Output address.</li>
+</ul>
+</p><p>
+<b>Return Value</b><br>
+<tt>TRUE</tt> if successful, <tt>FALSE</tt> if an error occurred.
+Use <tt>GetLastError()</tt> to get the reason for the error.
+</p><p>
+<b>Remarks</b><br>
+Parses an IPv6 address stored in <tt>addrStr</tt>.
+If non-<tt>NULL</tt>, the result is stored in <tt>pAddr</tt>.
+The <tt>pAddr</tt> parameter is assumed to point to a buffer large enough
+to hold a 16-byte IPv6 address.
+</p>
+<dd></dl>
+
+<a name="divert_helper_calc_checksums"><h3>6.10 DivertHelperCalcChecksums</h3></a>
 <table border="1" cellpadding="5"><tr><td>
 <pre>
 UINT <b>DivertHelperCalcChecksums</b>(
@@ -1171,6 +1276,7 @@ They are
     The work around is to capture all IPv6 traffic.
 </ul>
 </p>
+
 <hr>
 <a name="license"><h2>10. License</h2></a>
 <p>
@@ -1193,5 +1299,3 @@ You should have received a copy of the GNU Lesser General Public License
 along with this program.  If not, see &lt;http://www.gnu.org/licenses/&gt;.
 </pre>
 </p>
-
-
