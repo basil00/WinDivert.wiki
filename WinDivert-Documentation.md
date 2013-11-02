@@ -1,37 +1,39 @@
-<h1>WinDivert 1.0: Windows Packet Divert</h1>
+<h1>WinDivert 1.1: Windows Packet Divert</h1>
 <h2>Table of Contents</h2>
 <ul>
 <li><a href="#introduction">1. Introduction</a></li>
 <li><a href="#building">2. Building</a></li>
 <ul>
-<li><a href="#driver_signing">2.2 Driver Signing</a></li>
-<li><a href="#visual_studio_2010_support">2.3 Visual Studio 2010 Support</a></li>
-<li><a href="#mingw_support">2.4 MinGW Support</a></li>
+<li><a href="#driver_signing">2.1 Driver Signing</a></li>
+<li><a href="#visual_studio_2012_support">2.2 Visual Studio 2012 Support</a></li>
+<li><a href="#mingw_support">2.3 MinGW Support</a></li>
 </ul>
 <li><a href="#installing">3. Installing</a></li>
 <li><a href="#uninstalling">4. Uninstalling</a></li>
 <li><a href="#programming_api">5. Programming API</a></li>
 <ul>
-<li><a href="#divert_address">5.1 DIVERT_ADDRESS</a></li>
-<li><a href="#divert_open">5.2 DivertOpen</a></li>
-<li><a href="#divert_recv">5.3 DivertRecv</a></li>
-<li><a href="#divert_send">5.4 DivertSend</a></li>
-<li><a href="#divert_close">5.5 DivertClose</a></li>
-<li><a href="#divert_set_param">5.6 DivertSetParam</a></li>
-<li><a href="#divert_get_param">5.7 DivertGetParam</a></li>
+<li><a href="#divert_address">5.1 WINDIVERT_ADDRESS</a></li>
+<li><a href="#divert_open">5.2 WinDivertOpen</a></li>
+<li><a href="#divert_recv">5.3 WinDivertRecv</a></li>
+<li><a href="#divert_recv_ex">5.4 WinDivertRecvEx</a></li>
+<li><a href="#divert_send">5.5 WinDivertSend</a></li>
+<li><a href="#divert_send_ex">5.6 WinDivertSendEx</a></li>
+<li><a href="#divert_close">5.7 WinDivertClose</a></li>
+<li><a href="#divert_set_param">5.8 WinDivertSetParam</a></li>
+<li><a href="#divert_get_param">5.9 WinDivertGetParam</a></li>
 </ul>
 <li><a href="#helper_programming_api">6. Helper Programming API</a></li>
 <ul>
-<li><a href="#divert_iphdr">6.1 DIVERT_IPHDR</a></li>
-<li><a href="#divert_ipv6hdr">6.2 DIVERT_IPV6HDR</a></li>
-<li><a href="#divert_icmphdr">6.3 DIVERT_ICMPHDR</a></li>
-<li><a href="#divert_icmpv6hdr">6.4 DIVERT_ICMPV6HDR</a></li>
-<li><a href="#divert_tcphdr">6.5 DIVERT_TCPHDR</a></li>
-<li><a href="#divert_udphdr">6.6 DIVERT_UDPHDR</a></li>
-<li><a href="#divert_helper_parse_packet">6.7 DivertHelperParsePacket</a></li>
-<li><a href="#divert_help_parse_ipv4_address">6.8 DivertHelperParseIPv4Address</li>
-<li><a href="#divert_help_parse_ipv6_address">6.9 DivertHelperParseIPv6Address</li>
-<li><a href="#divert_helper_calc_checksums">6.10 DivertHelperCalcChecksums</a></li>
+<li><a href="#divert_iphdr">6.1 WINDIVERT_IPHDR</a></li>
+<li><a href="#divert_ipv6hdr">6.2 WINDIVERT_IPV6HDR</a></li>
+<li><a href="#divert_icmphdr">6.3 WINDIVERT_ICMPHDR</a></li>
+<li><a href="#divert_icmpv6hdr">6.4 WINDIVERT_ICMPV6HDR</a></li>
+<li><a href="#divert_tcphdr">6.5 WINDIVERT_TCPHDR</a></li>
+<li><a href="#divert_udphdr">6.6 WINDIVERT_UDPHDR</a></li>
+<li><a href="#divert_helper_parse_packet">6.7 WinDivertHelperParsePacket</a></li>
+<li><a href="#divert_help_parse_ipv4_address">6.8 WinDivertHelperParseIPv4Address</li>
+<li><a href="#divert_help_parse_ipv6_address">6.9 WinDivertHelperParseIPv6Address</li>
+<li><a href="#divert_helper_calc_checksums">6.10 WinDivertHelperCalcChecksums</a></li>
 </ul>
 <li><a href="#filter_language">7. Filter Language</a></li>
 <ul>
@@ -106,63 +108,22 @@ This will build the following files and place them in the
 </ol>
 <i>NOTE:</i> The <tt>WinDivert.dll</tt> and <tt>WinDivert.lib</tt> files
 are only compatible with programs compiled with the WDDK compiler.
-See below for Visual Studio 2010 and MinGW support.
+See below for Visual Studio 2012 and MinGW support.
 </p>
 
-<a name="driver_signing"><h3>2.2 Driver Signing</h3></a>
+<a name="driver_signing"><h3>2.1 Driver Signing</h3></a>
 <p>
 Before the WinDivert package can be used, the <tt>WinDivert.sys</tt> driver
-must be digitally signed.
+must contain a valid digital signature.
 This is Microsoft policy for all kernel drivers in recent versions of
 Windows.
 See <a href="http://msdn.microsoft.com/en-us/windows/hardware/gg487317.aspx">Driver Signing Requirements for Windows</a>
 for more information.
-If you wish to simply test and/or evaluate WinDivert, you can set up a
-<i>test certificate</i> and <i>test sign</i> the <tt>WinDivert.sys</tt>
-driver.
-See <a
-href="http://msdn.microsoft.com/en-us/library/windows/hardware/ff553467%28v=vs.85%29.aspx#using_a_makecert_test_certificate_or_a_commercial_test_certificate_to_">
-Test Signing a Driver Package</a> for more information.
-In summary, the steps are:
-<ol>
-    <li> Download and install
-<a href="http://msdn.microsoft.com/en-us/windows/hardware/gg487428.aspx">Windows
-    Driver Kit 7.1.0</a>.</li>
-    <li> Open a WDK <i>Build Environment</i> console as Administrator.</li>
-    <li> Run the <tt>MakeCert.exe</tt> tool to create a test certificate, e.g.
-    with:
-<pre>
-    MakeCert -r -pe -ss TestCertStoreName -n "CN=TestCertName" CertFileName.cer
-</pre>
-    </li>
-    <li> Install the test certificate with <tt>CertMgr.exe</tt>, e.g. with:
-<pre>
-    CertMgr /add CertFileName.cer /s /r localMachine root
-</pre>
-    </li>
-    <li> Sign <tt>WinDivert.sys</tt> with the test certificate, e.g. with:
-<pre>
-    SignTool sign /v /s TestCertStoreName /n TestCertName WinDivert.sys
-</pre>
-    </li>
-    <li> Before you can load test-signed drivers, you must enable
-    Windows <i>test mode</i>.
-    To do this, run the command:
-<pre>
-    Bcdedit.exe -set TESTSIGNING ON
-</pre>
-    and restart Windows.
-    For more information, see
-    <a href="http://msdn.microsoft.com/en-us/library/windows/hardware/ff553484%28v=vs.85%29.aspx">The
-    TESTSIGNING Boot Configuration Option</a>.
-    </li>
-</ol>
-After following these steps you should be able to use the WinDivert driver.
 </p>
 
-<a name="visual_studio_2010_support"><h3>2.3 Visual Studio 2010 Support</h3></a>
+<a name="visual_studio_2012_support"><h3>2.2 Visual Studio 2012 Support</h3></a>
 <p>
-To build the WinDivert package for Visual Studio 2010:
+To build the WinDivert package for Visual Studio 2012:
 <ol>
 <li> First build the driver by running <tt>wddk-build.bat</tt> as per the
 instructions above.</li>
@@ -171,12 +132,12 @@ instructions above.</li>
 <pre>
 msvc-build.bat
 </pre>
-This will build Visual Studio 2010 compatible files and place them in the
+This will build Visual Studio 2012 compatible files and place them in the
 <tt>install\MSVC</tt> subdirectory.</li>
 </ol>
 </p>
 
-<a name="mingw_support"><h3>2.4 MinGW Support</h3></a>
+<a name="mingw_support"><h3>2.3 MinGW Support</h3></a>
 <p>
 To build the WinDivert package for MinGW:
 <ol>
@@ -203,7 +164,7 @@ application's home directory.
 </p>
 <p>
 The WinDivert driver is installed on demand, i.e., when your application
-makes a call to <a href="#divert_open"><tt>DivertOpen()</tt></a> from
+makes a call to <a href="#divert_open"><tt>WinDivertOpen()</tt></a> from
 <tt>WinDivert.dll</tt>.
 The driver is installed silently.
 The calling application must be running with Administrator privileges.
@@ -219,8 +180,8 @@ terminates or unloads the <tt>WinDivert.dll</tt> library.
 The WinDivert driver can also be removed manually by issuing the following
 commands at the command prompt
 <pre>
-sc stop WinDivert1.0
-sc delete WinDivert1.0
+sc stop WinDivert1.1
+sc delete WinDivert1.1
 </pre>
 </p>
 
@@ -229,15 +190,15 @@ sc delete WinDivert1.0
 <p>
 To use the WinDivert package, a program/application must:
 <ol>
-<li> Include the <tt>divert.h</tt> header file
+<li> Include the <tt>windivert.h</tt> header file
 <pre>
-#include "divert.h"
+#include "windivert.h"
 </pre></li>
 <li> Link or dynamically load the <tt>WinDivert.dll</tt> dynamic link
 library.</li>
 </ol>
 
-<a name="divert_address"><h3>5.1 DIVERT_ADDRESS</h3></a>
+<a name="divert_address"><h3>5.1 WINDIVERT_ADDRESS</h3></a>
 <table border="1" cellpadding="5"><tr><td>
 <pre>
 typedef struct
@@ -245,7 +206,7 @@ typedef struct
     UINT32 IfIdx;
     UINT32 SubIfIdx;
     UINT8  Direction;
-} <b>DIVERT_ADDRESS</b>, *<b>PDIVERT_ADDRESS</b>;
+} <b>WINDIVERT_ADDRESS</b>, *<b>PWINDIVERT_ADDRESS</b>;
 </pre>
 </td></tr></table>
 <dl><dd>
@@ -258,26 +219,26 @@ typedef struct
 <li> <tt>Direction</tt>: The packet's direction.
 The possible values are
 <ul>
-<li> <tt>DIVERT_DIRECTION_OUTBOUND</tt> with value 0 for <i>outbound</i>
+<li> <tt>WINDIVERT_DIRECTION_OUTBOUND</tt> with value 0 for <i>outbound</i>
 packets.</li>
-<li> <tt>DIVERT_DIRECTION_INBOUND</tt> with value 1 for <i>inbound</i>
+<li> <tt>WINDIVERT_DIRECTION_INBOUND</tt> with value 1 for <i>inbound</i>
 packets.</li>
 </ul></li>
 </ul>
 </p><p>
 <b>Remarks</b><br>
-The <tt>DIVERT_ADDRESS</tt> structure represents the "address" of a captured
+The <tt>WINDIVERT_ADDRESS</tt> structure represents the "address" of a captured
 or injected packet.
 The address includes the packet's network interfaces and the packet direction.
 </p>
 </dd></dl>
 
-<a name="divert_open"><h3>5.2 DivertOpen</h3></a>
+<a name="divert_open"><h3>5.2 WinDivertOpen</h3></a>
 <table border="1" cellpadding="5"><tr><td>
 <pre>
-HANDLE <b>DivertOpen</b>(
+HANDLE <b>WinDivertOpen</b>(
     __in const char *filter,
-    __in DIVERT_LAYER layer,
+    __in WINDIVERT_LAYER layer,
     __in INT16 priority,
     __in UINT64 flags
 );
@@ -302,8 +263,22 @@ Common errors include:
 <center>
 <table border="1" cellpadding="5" width="75%">
 <tr>
+<th>
+Name
+</th>
+<th>
+Code
+</th>
+<th>
+Description
+</th>
+</tr>
+<tr>
 <td>
 <tt>ERROR_INVALID_PARAMETER</tt>
+</td>
+<td>
+87
 </td>
 <td>
 This indicates an invalid packet filter string, layer, priority, or flags.
@@ -314,14 +289,20 @@ This indicates an invalid packet filter string, layer, priority, or flags.
 <tt>ERROR_FILE_NOT_FOUND</tt>
 </td>
 <td>
+2
+</td>
+<td>
 One or more of the <tt>WinDivert.sys</tt>,
-<tt>WinDivert.inf</tt>, and <tt>WdfCoInstaller*.dll</tt> files were not
+<tt>WinDivert.inf</tt>, or <tt>WdfCoInstaller*.dll</tt> files were not
 found.
 </td>
 </tr>
 <tr>
 <td>
 <tt>ERROR_ACCESS_DENIED</tt>
+</td>
+<td>
+5
 </td>
 <td>
 The calling application does not have Administrator privileges.
@@ -332,10 +313,29 @@ The calling application does not have Administrator privileges.
 <tt>ERROR_INVALID_IMAGE_HASH</tt>
 </td>
 <td>
+577
+</td>
+<td>
 The <tt>WinDivert.sys</tt> driver does not have a valid digital signature
-(see the <a href="#driver_signing">driver signing requirements</a> above),
-or <tt>WinDivert.sys</tt> is the wrong version, i.e. 32-bit on
-64-bit Windows or vice versa.
+(see the <a href="#driver_signing">driver signing requirements</a> above).
+</td>
+</tr>
+<tr>
+<td>
+<tt>ERROR_DRIVER_BLOCKED</tt>
+</td>
+<td>
+1275
+</td>
+<td>
+This error occurs for various reasons, including:
+<ol>
+<li> attempting to load the 32-bit <tt>WinDivert.sys</tt> driver on a 64-bit
+system (or vice versa);</li>
+<li> the <tt>WinDivert.sys</tt> driver is blocked by security software; or
+<li> you are using a virtualization environment that does not support
+drivers.</li>
+</ol>
 </td>
 </tr>
 </table>
@@ -346,7 +346,7 @@ Opens a WinDivert handle for the given filter.
 Unless otherwise specified by <tt>flags</tt>, any packet that matches the
 filter will be diverted to the handle.
 Diverted packets can be read by the application with
-<a href="#divert_recv"><tt>DivertRecv()</tt></a>.
+<a href="#divert_recv"><tt>WinDivertRecv()</tt></a>.
 </p>
 <p>
 A typical application is only interested in a subset of all network traffic.
@@ -364,8 +364,16 @@ Currently the following layers are supported.
 <center>
 <table border="1" cellpadding="5" width="75%">
 <tr>
+<th>
+Layer
+</th>
+<th>
+Description
+</th>
+</tr>
+<tr>
 <td>
-<tt>DIVERT_LAYER_NETWORK = 0</tt>
+<tt>WINDIVERT_LAYER_NETWORK = 0</tt>
 </td>
 <td>
 The network layer.
@@ -374,7 +382,7 @@ This is the default.
 </tr>
 <tr>
 <td>
-<tt>DIVERT_LAYER_NETWORK_FORWARD</tt>
+<tt>WINDIVERT_LAYER_NETWORK_FORWARD</tt>
 </td>
 <td>
 The network layer (forwarded packets).
@@ -402,8 +410,16 @@ The following flags are supported.
 <center>
 <table border="1" cellpadding="5" width="75%">
 <tr>
+<th>
+Flag
+</th>
+<th>
+Description
+</th>
+</tr>
+<tr>
 <td>
-<tt>DIVERT_FLAG_SNIFF</tt>
+<tt>WINDIVERT_FLAG_SNIFF</tt>
 </td>
 <td>
 This flag opens the WinDivert handle in <i>packet sniffing</i> mode.
@@ -415,33 +431,41 @@ applications that currently use <tt>Winpcap</tt>.
 </tr>
 <tr>
 <td>
-<tt>DIVERT_FLAG_DROP</tt>
+<tt>WINDIVERT_FLAG_DROP</tt>
 </td>
 <td>
 This flag indicates that the user application does not intend to read matching
-packets with <a href="#divert_recv"><tt>DivertRecv()</tt></a>, instead the
+packets with <a href="#divert_recv"><tt>WinDivertRecv()</tt></a>, instead the
 packets should be silently dropped.
 This is useful for implementing simple packet filters using the
 WinDivert <a href="#filter_language">filter language</a>.
 </td>
 </tr>
+<tr>
+<td>
+<tt>WINDIVERT_FLAG_NO_CHECKSUM</tt>
+</td>
+<td>
+By default WinDivert ensures that each diverted packet has a valid checksum.
+If the checksum is missing (e.g. with TCP checksum offloading), WinDivert
+will calculate it before passing the packet to the user application.
+This flag disables this behavior.
 </table>
 </center>
-If both <tt>DIVERT_FLAG_SNIFF</tt> and <tt>DIVERT_FLAG_DROP</tt> flags 
-are set, the WinDivert handle will be in "passthru" mode that neither
-captures nor drops any packet.
-Such a handle is useful for applications that only require packet injection.
+Note that only one of <tt>WINDIVERT_FLAG_SNIFF</tt>,
+<tt>WINDIVERT_FLAG_DROP</tt>, or <tt>WINDIVERT_FLAG_PASSTHRU</tt>
+may be set at the same time.
 </p>
 </dd></dl>
 
-<a name="divert_recv"><h3>5.3 DivertRecv</h3></a>
+<a name="divert_recv"><h3>5.3 WinDivertRecv</h3></a>
 <table border="1" cellpadding="5"><tr><td>
 <pre>
-BOOL <b>DivertRecv</b>(
+BOOL <b>WinDivertRecv</b>(
     __in HANDLE handle,
     __out PVOID pPacket,
     __in UINT packetLen,
-    __out_opt PDIVERT_ADDRESS pAddr,
+    __out_opt PWINDIVERT_ADDRESS pAddr,
     __out_opt UINT *recvLen
 );
 </pre>
@@ -451,10 +475,10 @@ BOOL <b>DivertRecv</b>(
 <b>Parameters</b><br>
 <ul>
 <li> <tt>handle</tt>: A valid WinDivert handle created by
-     <a href="#divert_open"><tt>DivertOpen()</tt></a>.</li>
+     <a href="#divert_open"><tt>WinDivertOpen()</tt></a>.</li>
 <li> <tt>pPacket</tt>: A buffer for the captured packet.</li>
 <li> <tt>packetLen</tt>: The length of the buffer <tt>pPacket</tt>.</li>
-<li> <tt>pAddr</tt>: The <tt>DIVERT_ADDRESS</tt> of the captured packet.</li>
+<li> <tt>pAddr</tt>: The <tt>WINDIVERT_ADDRESS</tt> of the captured packet.</li>
 <li> <tt>recvLen</tt>: The total number of bytes written to <tt>pPacket</tt>.
      Can be <tt>NULL</tt> if this information is not required.</li>
 </ul>
@@ -466,7 +490,7 @@ Use <tt>GetLastError()</tt> to get the reason for the error.
 </p><p>
 <b>Remarks</b><br>
 Receives a diverted packet that matched the filter passed to
-<a href="#divert_open"><tt>DivertOpen()</tt></a>.
+<a href="#divert_open"><tt>WinDivertOpen()</tt></a>.
 The received packet is guaranteed to match the filter.
 </p><p>
 The contents of the captured packet are written to <tt>pPacket</tt>.
@@ -477,31 +501,77 @@ written to <tt>pPacket</tt> is placed there.
 If non-<tt>NULL</tt>, the address of the captured packet is written to
 <tt>pAddr</tt>.
 </p><p>
-An application should call <a href="#divert_recv"><tt>DivertRecv()</tt></a>
+An application should call <a href="#divert_recv"><tt>WinDivertRecv()</tt></a>
 <i>as soon as possible</i>
-after a successful call to <a href="#divert_open"><tt>DivertOpen()</tt></a>.
+after a successful call to <a href="#divert_open"><tt>WinDivertOpen()</tt></a>.
 When a WinDivert handle is open, any packet that matches the filter will
 be captured and queued until handled by
-<a href="#divert_recv"><tt>DivertRecv()</tt></a>.
+<a href="#divert_recv"><tt>WinDivertRecv()</tt></a>.
 Packets are not queued indefinitely, and if not handled in a timely manner,
 any captured packet may be dropped.
 The amount of time a packet is queued can be controlled with the
-<a href="#divert_set_param"><tt>DivertSetParam()</tt></a> function.
+<a href="#divert_set_param"><tt>WinDivertSetParam()</tt></a> function.
 </p>
 <p>
-<a href="#divert_recv"><tt>DivertRecv()</tt></a> should not be used on any
-WinDivert handle created with the <tt>DIVERT_FLAG_DROP</tt> set.
+<a href="#divert_recv"><tt>WinDivertRecv()</tt></a> should not be used on any
+WinDivert handle created with the <tt>WINDIVERT_FLAG_DROP</tt> set.
 </p>
 </dd></dl>
 
-<a name="divert_send"><h3>5.4 DivertSend</h3></a>
+<a name="divert_recv_ex"><h3>5.4 WinDivertRecvEx</h3></a>
 <table border="1" cellpadding="5"><tr><td>
 <pre>
-BOOL <b>DivertSend</b>(
+BOOL <b>WinDivertRecvEx</b>(
+    __in HANDLE handle,
+    __out PVOID pPacket,
+    __in UINT packetLen,
+    __in UINT64 flags,
+    __out_opt PWINDIVERT_ADDRESS pAddr,
+    __out_opt UINT *recvLen,
+    __inout_opt LPOVERLAPPED lpOverlapped
+);
+</pre>
+</td></tr></table>
+<dl><dd>
+<p>
+<b>Parameters</b><br>
+<ul>
+<li> <tt>handle</tt>: A valid WinDivert handle created by
+     <a href="#divert_open"><tt>WinDivertOpen()</tt></a>.</li>
+<li> <tt>pPacket</tt>: A buffer for the captured packet.</li>
+<li> <tt>packetLen</tt>: The length of the buffer <tt>pPacket</tt>.</li>
+<li> <tt>flags</tt>: Reserved, set to zero.</li>
+<li> <tt>pAddr</tt>: The <tt>WINDIVERT_ADDRESS</tt> of the captured packet.</li>
+<li> <tt>recvLen</tt>: The total number of bytes written to <tt>pPacket</tt>.
+     Can be <tt>NULL</tt> if this information is not required.</li>
+<li> <tt>lpOverlapped</tt>: An optional pointer to a <tt>OVERLAPPED</tt>
+     structure.</li>
+</ul>
+</p><p>
+<b>Return Value</b><br>
+<tt>TRUE</tt> if a packet was successfully received, or <tt>FALSE</tt> 
+otherwise.
+Use <tt>GetLastError()</tt> to get the reason.
+The error code <tt>ERROR_IO_PENDING</tt> indicates that the overlapped
+operation has been successfully initiated and that completion will be
+indicated at a later time.
+All other codes indicate an error.
+</p><p>
+<b>Remarks</b><br>
+This function is equivalent to
+<a href="#divert_recv"><tt>WinDivertRecv()</tt></a> except that it
+supports overlapped I/O via the <tt>lpOverlapped</tt> parameter.
+</p>
+</dd></dl>
+
+<a name="divert_send"><h3>5.5 WinDivertSend</h3></a>
+<table border="1" cellpadding="5"><tr><td>
+<pre>
+BOOL <b>WinDivertSend</b>(
     __in HANDLE handle,
     __in PVOID pPacket,
     __in UINT packetLen,
-    __in PDIVERT_ADDRESS pAddr,
+    __in PWINDIVERT_ADDRESS pAddr,
     __out_opt UINT *sendLen
 );
 </pre>
@@ -511,10 +581,10 @@ BOOL <b>DivertSend</b>(
 <b>Parameters</b><br>
 <ul>
 <li> <tt>handle</tt>: A valid WinDivert handle created by
-     <a href="#divert_open"><tt>DivertOpen()</tt></a>.</li>
+     <a href="#divert_open"><tt>WinDivertOpen()</tt></a>.</li>
 <li> <tt>pPacket</tt>: A buffer containing the packet to be injected.</li>
 <li> <tt>packetLen</tt>: The total length of the buffer <tt>pPacket</tt>.</li> 
-<li> <tt>pAddr</tt>: The <tt>DIVERT_ADDRESS</tt> for the injected packet.</li>
+<li> <tt>pAddr</tt>: The <tt>WINDIVERT_ADDRESS</tt> for the injected packet.</li>
 <li> <tt>sendLen</tt>: The total number of bytes injected.
      Can be <tt>NULL</tt> if this information is not required.</li>
 </ul>
@@ -527,16 +597,16 @@ Use <tt>GetLastError()</tt> to get the reason for the error.
 <b>Remarks</b><br>
 Injects a packet into the network stack.
 The injected packet may be one received from
-<a href="#divert_recv"><tt>DivertRecv()</tt></a>, or a
+<a href="#divert_recv"><tt>WinDivertRecv()</tt></a>, or a
 modified version, or a completely new packet.
 Injected packets can be captured and diverted again by other WinDivert
 handles with lower priorities.
 </p><p>
 The <tt>pAddr</tt> parameter determines how the packet is injected.
-If the <tt>Direction</tt> field is <tt>DIVERT_DIRECTION_OUTBOUND</tt>,
+If the <tt>Direction</tt> field is <tt>WINDIVERT_DIRECTION_OUTBOUND</tt>,
 the packet is injected into the <i>outbound</i> path (i.e. a packet leaving
 this computer).
-Else, if <tt>Direction</tt> is <tt>DIVERT_DIRECTION_INBOUND</tt>,
+Else, if <tt>Direction</tt> is <tt>WINDIVERT_DIRECTION_INBOUND</tt>,
 the packet is injected into the <i>inbound</i> path (i.e. a packet arriving at
 this computer).
 Note that the <tt>Direction</tt> field, and <i>not</i> the IP addresses in 
@@ -544,7 +614,7 @@ the injected packet, is used to determine the packet's direction.
 </p><p>
 For packets injected into the <i>inbound</i> path, the <tt>IfIdx</tt> and
 <tt>SubIfIdx</tt> fields are assumed to contain valid interface numbers.
-These may be retrieved from <a href="#divert_recv"><tt>DivertRecv()</tt></a>
+These may be retrieved from <a href="#divert_recv"><tt>WinDivertRecv()</tt></a>
 (for packet modification),
 or from the <a href="http://msdn.microsoft.com/en-us/library/aa366073%28v=VS.85%29.aspx">IP Helper API</a>.
 </p><p>
@@ -556,10 +626,55 @@ and may be changed in the future.
 </p>
 </dd></dl>
 
-<a name="divert_close"><h3>5.5 DivertClose</h3></a>
+<a name="divert_send_ex"><h3>5.6 WinDivertSendEx</h3></a>
 <table border="1" cellpadding="5"><tr><td>
 <pre>
-BOOL <b>DivertClose</b>(
+BOOL <b>WinDivertSendEx</b>(
+    __in HANDLE handle,
+    __in PVOID pPacket,
+    __in UINT packetLen,
+    __in UINT64 flags,
+    __in PWINDIVERT_ADDRESS pAddr,
+    __out_opt UINT *sendLen,
+    __inout_opt LPOVERLAPPED lpOverlapped
+);
+</pre>
+</td></tr></table>
+<dl><dd>
+<p>
+<b>Parameters</b><br>
+<ul>
+<li> <tt>handle</tt>: A valid WinDivert handle created by
+     <a href="#divert_open"><tt>WinDivertOpen()</tt></a>.</li>
+<li> <tt>pPacket</tt>: A buffer containing the packet to be injected.</li>
+<li> <tt>packetLen</tt>: The total length of the buffer <tt>pPacket</tt>.</li>
+<li> <tt>pAddr</tt>: The <tt>WINDIVERT_ADDRESS</tt> for the injected packet.</li>
+<li> <tt>sendLen</tt>: The total number of bytes injected.
+     Can be <tt>NULL</tt> if this information is not required.</li>
+<li> <tt>lpOverlapped</tt>: An optional pointer to a <tt>OVERLAPPED</tt>
+     structure.</li>
+</ul>
+</p><p>
+<b>Return Value</b><br>
+<tt>TRUE</tt> if a packet was successfully injected, or <tt>FALSE</tt>
+otherwise.
+Use <tt>GetLastError()</tt> to get the reason.
+The error code <tt>ERROR_IO_PENDING</tt> indicates that the overlapped
+operation has been successfully initiated and that completion will be
+indicated at a later time.
+All other codes indicate an error.
+</p><p>
+<b>Remarks</b><br>
+This function is equivalent to
+<a href="#divert_send"><tt>WinDivertSend()</tt></a> except that it
+supports overlapped I/O via the <tt>lpOverlapped</tt> parameter.
+</p>
+</dd></dl>
+
+<a name="divert_close"><h3>5.7 WinDivertClose</h3></a>
+<table border="1" cellpadding="5"><tr><td>
+<pre>
+BOOL <b>WinDivertClose</b>(
     __in HANDLE handle
 );
 </pre>
@@ -569,7 +684,7 @@ BOOL <b>DivertClose</b>(
 <b>Parameters</b><br>
 <ul>
 <li> <tt>handle</tt>: A valid WinDivert handle created by
-     <a href="#divert_open"><tt>DivertOpen()</tt></a>.</li>
+     <a href="#divert_open"><tt>WinDivertOpen()</tt></a>.</li>
 </ul>
 </p><p>
 <b>Return Value</b><br>
@@ -578,16 +693,16 @@ Use <tt>GetLastError()</tt> to get the reason for the error.
 </p><p>
 <b>Remarks</b><br>
 Closes a WinDivert handle created by
-<a href="#divert_open"><tt>DivertOpen()</tt></a>.
+<a href="#divert_open"><tt>WinDivertOpen()</tt></a>.
 </p>
 <dd></dl>
 
-<a name="divert_set_param"><h3>5.6 DivertSetParam</h3></a>
+<a name="divert_set_param"><h3>5.8 WinDivertSetParam</h3></a>
 <table border="1" cellpadding="5"><tr><td>
 <pre>
-BOOL <b>DivertSetParam</b>(
+BOOL <b>WinDivertSetParam</b>(
     __in HANDLE handle,
-    __in DIVERT_PARAM param,
+    __in WINDIVERT_PARAM param,
     __in UINT64 value);
 </pre>
 </td></tr></table>
@@ -596,7 +711,7 @@ BOOL <b>DivertSetParam</b>(
 <b>Parameters</b><br>
 <ul>
 <li> <tt>handle</tt>: A valid WinDivert handle created by
-     <a href="#divert_open"><tt>DivertOpen()</tt></a>.</li>
+     <a href="#divert_open"><tt>WinDivertOpen()</tt></a>.</li>
 <li> <tt>param</tt>: A WinDivert parameter name.</li>
 <li> <tt>value</tt>: The parameter's new value.</li>
 </ul>
@@ -611,19 +726,27 @@ Currently, the following WinDivert parameters are defined.
 <center>
 <table border="1" cellpadding="5" width="75%">
 <tr>
+<th>
+Parameter
+</th>
+<th>
+Description
+</th>
+</tr>
+<tr>
 <td>
-<tt>DIVERT_PARAM_QUEUE_LEN</tt>
+<tt>WINDIVERT_PARAM_QUEUE_LEN</tt>
 </td>
 <td>
 Sets the maximum length of the packet queue for
-<a href="#divert_recv"><tt>DivertRecv()</tt></a>.
+<a href="#divert_recv"><tt>WinDivertRecv()</tt></a>.
 Currently the default value is 512, the minimum is 1, and the maximum 
 is 8192.
 </td>
 </tr>
 <tr>
 <td>
-<tt>DIVERT_PARAM_QUEUE_TIME</tt>
+<tt>WINDIVERT_PARAM_QUEUE_TIME</tt>
 </td>
 <td>
 Sets the minimum time, in milliseconds, a packet can be queued before it is
@@ -633,8 +756,8 @@ processed by the application as soon as is possible.
 Note that this sets the <i>minimum</i> time a packet can be queued before 
 it can be dropped.
 The actual time may be exceed this value.
-Currently the default value is 256, the minimum is 32, and the maximum is
-1024.
+Currently the default value is 512, the minimum is 128, and the maximum is
+2048.
 </td>
 </tr>
 </table>
@@ -642,12 +765,12 @@ Currently the default value is 256, the minimum is 32, and the maximum is
 </p>
 <dd></dl>
 
-<a name="divert_get_param"><h3>5.7 DivertGetParam</h3></a>
+<a name="divert_get_param"><h3>5.9 WinDivertGetParam</h3></a>
 <table border="1" cellpadding="5"><tr><td>
 <pre>
-BOOL <b>DivertGetParam</b>(
+BOOL <b>WinDivertGetParam</b>(
     __in HANDLE handle,
-    __in DIVERT_PARAM param,
+    __in WINDIVERT_PARAM param,
     __out UINT64 *pValue);
 </pre>
 </td></tr></table>
@@ -656,7 +779,7 @@ BOOL <b>DivertGetParam</b>(
 <b>Parameters</b><br>
 <ul>
 <li> <tt>handle</tt>: A valid WinDivert handle created by
-     <a href="#divert_open"><tt>DivertOpen()</tt></a>.</li>
+     <a href="#divert_open"><tt>WinDivertOpen()</tt></a>.</li>
 <li> <tt>param</tt>: A WinDivert parameter name.</li>
 <li> <tt>value</tt>: The parameter's current value.</li>
 </ul>
@@ -667,7 +790,7 @@ Use <tt>GetLastError()</tt> to get the reason for the error.
 </p><p>
 <b>Remarks</b><br>
 Gets a WinDivert parameter.
-See <a href="#divert_set_param"><tt>DivertSetParam()</tt></a> for the list
+See <a href="#divert_set_param"><tt>WinDivertSetParam()</tt></a> for the list
 of parameters.
 </p>
 <dd></dl>
@@ -679,7 +802,7 @@ The WinDivert helper programming API is a collection of definitions
 and functions designed to make writing WinDivert applications easier.
 The use of the helper API is completely optional.
 
-<a name="divert_iphdr"><h3>6.1 DIVERT_IPHDR</h3>
+<a name="divert_iphdr"><h3>6.1 WINDIVERT_IPHDR</h3>
 <table border="1" cellpadding="5"><tr><td>
 <pre>
 typedef struct
@@ -695,7 +818,7 @@ typedef struct
     UINT16 Checksum;
     UINT32 SrcAddr;
     UINT32 DstAddr;
-} <b>DIVERT_IPHDR</b>, *<b>PDIVERT_IPHDR</b>;
+} <b>WINDIVERT_IPHDR</b>, *<b>PWINDIVERT_IPHDR</b>;
 </pre>
 </td></tr></table>
 <dl><dd>
@@ -710,19 +833,19 @@ IPv4 header definition.
 The following fields can only be get/set using the following macro
 definitions:
 <ul>
-<li><i>FragOff</i> with <tt>DIVERT_IPHDR_GET_FRAGOFF(<i>hdr</i>)</tt> and
-    <tt>DIVERT_IPHDR_SET_FRAGOFF(<i>hdr</i>, <i>val</i>)</tt></li>
-<li><i>MF</i> with <tt>DIVERT_IPHDR_GET_MF(<i>hdr</i>)</tt> and
-    <tt>DIVERT_IPHDR_SET_MF(<i>hdr</i>, <i>val</i>)</tt></li>
-<li><i>DF</i> with <tt>DIVERT_IPHDR_GET_DF(<i>hdr</i>)</tt> and
-    <tt>DIVERT_IPHDR_SET_DF(<i>hdr</i>, <i>val</i>)</tt></li>
-<li><i>Reserved</i> with <tt>DIVERT_IPHDR_GET_RESERVED(<i>hdr</i>)</tt> and
-    <tt>DIVERT_IPHDR_SET_RESERVED(<i>hdr</i>, <i>val</i>)</tt></li>
+<li><i>FragOff</i> with <tt>WINDIVERT_IPHDR_GET_FRAGOFF(<i>hdr</i>)</tt> and
+    <tt>WINDIVERT_IPHDR_SET_FRAGOFF(<i>hdr</i>, <i>val</i>)</tt></li>
+<li><i>MF</i> with <tt>WINDIVERT_IPHDR_GET_MF(<i>hdr</i>)</tt> and
+    <tt>WINDIVERT_IPHDR_SET_MF(<i>hdr</i>, <i>val</i>)</tt></li>
+<li><i>DF</i> with <tt>WINDIVERT_IPHDR_GET_DF(<i>hdr</i>)</tt> and
+    <tt>WINDIVERT_IPHDR_SET_DF(<i>hdr</i>, <i>val</i>)</tt></li>
+<li><i>Reserved</i> with <tt>WINDIVERT_IPHDR_GET_RESERVED(<i>hdr</i>)</tt> and
+    <tt>WINDIVERT_IPHDR_SET_RESERVED(<i>hdr</i>, <i>val</i>)</tt></li>
 </ul>
 </p>
 </dl></dd>
 
-<a name="divert_ipv6hdr"><h3>6.2 DIVERT_IPV6HDR</h3></a>
+<a name="divert_ipv6hdr"><h3>6.2 WINDIVERT_IPV6HDR</h3></a>
 <table border="1" cellpadding="5"><tr><td>
 <pre>
 typedef struct
@@ -734,7 +857,7 @@ typedef struct
     UINT8  HopLimit;
     UINT32 SrcAddr[4];
     UINT32 DstAddr[4];
-} <b>DIVERT_IPV6HDR</b>, *<b>PDIVERT_IPV6HDR</b>;
+} <b>WINDIVERT_IPV6HDR</b>, *<b>PWINDIVERT_IPV6HDR</b>;
 </pre>
 </td></tr></table>
 <dl><dd>
@@ -749,15 +872,15 @@ The following fields can only be get/set using the following macro
 definitions:
 <ul>
 <li><i>TrafficClass</i> with
-    <tt>DIVERT_IPV6HDR_GET_TRAFFICCLASS(<i>hdr</i>)</tt> and
-    <tt>DIVERT_IPV6HDR_SET_TRAFFICCLASS(<i>hdr</i>, <i>val</i>)</tt></li>
-<li><i>FlowLabel</i> with <tt>DIVERT_IPV6HDR_GET_FLOWLABEL(<i>hdr</i>)</tt> and
-    <tt>DIVERT_IPV6HDR_SET_FLOWLABEL(<i>hdr</i>, <i>val</i>)</tt></li>
+    <tt>WINDIVERT_IPV6HDR_GET_TRAFFICCLASS(<i>hdr</i>)</tt> and
+    <tt>WINDIVERT_IPV6HDR_SET_TRAFFICCLASS(<i>hdr</i>, <i>val</i>)</tt></li>
+<li><i>FlowLabel</i> with <tt>WINDIVERT_IPV6HDR_GET_FLOWLABEL(<i>hdr</i>)</tt> and
+    <tt>WINDIVERT_IPV6HDR_SET_FLOWLABEL(<i>hdr</i>, <i>val</i>)</tt></li>
 </ul>
 </p>
 </dl></dd>
 
-<a name="divert_icmphdr"><h3>6.3 DIVERT_ICMPHDR</h3></a>
+<a name="divert_icmphdr"><h3>6.3 WINDIVERT_ICMPHDR</h3></a>
 <table border="1" cellpadding="5"><tr><td>
 <pre>
 typedef struct
@@ -766,7 +889,7 @@ typedef struct
     UINT8  Code;
     UINT16 Checksum;
     UINT32 Body;
-} <b>DIVERT_ICMPHDR</b>, *<b>PDIVERT_ICMPHDR</b>;
+} <b>WINDIVERT_ICMPHDR</b>, *<b>PWINDIVERT_ICMPHDR</b>;
 </pre>
 </td></tr></table>
 <dl><dd>
@@ -779,7 +902,7 @@ ICMP header definition.
 </p>
 </dl></dd>
 
-<a name="divert_icmpv6hdr"><h3>6.4 DIVERT_ICMPV6HDR</h3></a>
+<a name="divert_icmpv6hdr"><h3>6.4 WINDIVERT_ICMPV6HDR</h3></a>
 <table border="1" cellpadding="5"><tr><td>
 <pre>
 typedef struct
@@ -788,7 +911,7 @@ typedef struct
     UINT8  Code;
     UINT16 Checksum;
     UINT32 Body;
-} <b>DIVERT_ICMPV6HDR</b>, *<b>PDIVERT_ICMPV6HDR</b>;
+} <b>WINDIVERT_ICMPV6HDR</b>, *<b>PWINDIVERT_ICMPV6HDR</b>;
 </pre>
 </td></tr></table>
 <dl><dd>
@@ -801,7 +924,7 @@ ICMPv6 header definition.
 </p>
 </dl></dd>
 
-<a name="divert_tcphdr"><h3>6.5 DIVERT_TCPHDR</h3></a>
+<a name="divert_tcphdr"><h3>6.5 WINDIVERT_TCPHDR</h3></a>
 <table border="1" cellpadding="5"><tr><td>
 <pre>
 typedef struct
@@ -822,7 +945,7 @@ typedef struct
     UINT16 Window;
     UINT16 Checksum;
     UINT16 UrgPtr;
-} <b>DIVERT_TCPHDR</b>, *<b>PDIVERT_TCPHDR</b>;
+} <b>WINDIVERT_TCPHDR</b>, *<b>PWINDIVERT_TCPHDR</b>;
 </pre>
 </td></tr></table>
 <dl><dd>
@@ -835,7 +958,7 @@ TCP header definition.
 </p>
 </dl></dd>
 
-<a name="divert_udphdr"><h3>6.6 DIVERT_UDPHDR</h3></a>
+<a name="divert_udphdr"><h3>6.6 WINDIVERT_UDPHDR</h3></a>
 <table border="1" cellpadding="5"><tr><td>
 <pre>
 typedef struct
@@ -844,7 +967,7 @@ typedef struct
     UINT16 DstPort;
     UINT16 Length;
     UINT16 Checksum;
-} <b>DIVERT_UDPHDR</b>, *<b>PDIVERT_UDPHDR</b>;
+} <b>WINDIVERT_UDPHDR</b>, *<b>PWINDIVERT_UDPHDR</b>;
 </pre>
 </td></tr></table>
 <dl><dd>
@@ -857,18 +980,18 @@ UDP header definition.
 </p>
 </dl></dd>
 
-<a name="divert_helper_parse_packet"><h3>6.7 DivertHelperParsePacket</h3></a>
+<a name="divert_helper_parse_packet"><h3>6.7 WinDivertHelperParsePacket</h3></a>
 <table border="1" cellpadding="5"><tr><td>
 <pre>
-BOOL <b>DivertHelperParsePacket</b>(
+BOOL <b>WinDivertHelperParsePacket</b>(
     __in PVOID pPacket,
     __in UINT packetLen,
-    __out_opt PDIVERT_IPHDR *ppIpHdr,
-    __out_opt PDIVERT_IPV6HDR *ppIpv6Hdr,
-    __out_opt PDIVERT_ICMPHDR *ppIcmpHdr,
-    __out_opt PDIVERT_ICMPV6HDR *ppIcmpv6Hdr,
-    __out_opt PDIVERT_TCPHDR *ppTcpHdr,
-    __out_opt PDIVERT_UDPHDR *ppUdpHdr,
+    __out_opt PWINDIVERT_IPHDR *ppIpHdr,
+    __out_opt PWINDIVERT_IPV6HDR *ppIpv6Hdr,
+    __out_opt PWINDIVERT_ICMPHDR *ppIcmpHdr,
+    __out_opt PWINDIVERT_ICMPV6HDR *ppIcmpv6Hdr,
+    __out_opt PWINDIVERT_TCPHDR *ppTcpHdr,
+    __out_opt PWINDIVERT_UDPHDR *ppUdpHdr,
     __out_opt PVOID *ppData,
     __out_opt UINT *pDataLen
 );
@@ -880,12 +1003,12 @@ BOOL <b>DivertHelperParsePacket</b>(
 <ul>
 <li> <tt>pPacket</tt>: The packet to be parsed.</li>
 <li> <tt>packetLen</tt>: The total length of the packet <tt>pPacket</tt>.</li>
-<li> <tt>ppIpHdr</tt>: Output pointer to a <tt>DIVERT_IPHDR</tt>.</li>
-<li> <tt>ppIpv6Hdr</tt>: Output pointer to a <tt>DIVERT_IPV6HDR</tt>.</li>
-<li> <tt>ppIcmpHdr</tt>: Output pointer to a <tt>DIVERT_ICMPHDR</tt>.</li>
-<li> <tt>ppIcmpv6Hdr</tt>: Output pointer to a <tt>DIVERT_ICMPV6HDR</tt>.</li>
-<li> <tt>ppTcpHdr</tt>: Output pointer to a <tt>DIVERT_TCPHDR</tt>.</li>
-<li> <tt>ppUdpHdr</tt>: Output pointer to a <tt>DIVERT_UDPHDR</tt>.</li>
+<li> <tt>ppIpHdr</tt>: Output pointer to a <tt>WINDIVERT_IPHDR</tt>.</li>
+<li> <tt>ppIpv6Hdr</tt>: Output pointer to a <tt>WINDIVERT_IPV6HDR</tt>.</li>
+<li> <tt>ppIcmpHdr</tt>: Output pointer to a <tt>WINDIVERT_ICMPHDR</tt>.</li>
+<li> <tt>ppIcmpv6Hdr</tt>: Output pointer to a <tt>WINDIVERT_ICMPV6HDR</tt>.</li>
+<li> <tt>ppTcpHdr</tt>: Output pointer to a <tt>WINDIVERT_TCPHDR</tt>.</li>
+<li> <tt>ppUdpHdr</tt>: Output pointer to a <tt>WINDIVERT_UDPHDR</tt>.</li>
 <li> <tt>ppData</tt>: Output pointer to the packet's data/payload.</li>
 <li> <tt>pDataLen</tt> Output data/payload length.</li>
 </ul>
@@ -898,7 +1021,7 @@ when both <tt>ppIpHdr</tt> and <tt>ppIpv6Hdr</tt> are non-<tt>NULL</tt>.
 </p><p>
 <b>Remarks</b><br>
 Parses a raw packet (e.g. from <a
-href="#divert_recv"><tt>DivertRecv()</tt></a>) into the
+href="#divert_recv"><tt>WinDivertRecv()</tt></a>) into the
 various packet headers and/or payloads that may or may not be present.
 </p><p>
 Each output parameter may be <tt>NULL</tt> or non-<tt>NULL</tt>.
@@ -917,10 +1040,10 @@ for parsing.
 <p>
 </dd></dl>
 
-<a name="divert_help_parse_ipv4_address"><h3>6.8 DivertHelperParseIPv4Address</h3></a>
+<a name="divert_help_parse_ipv4_address"><h3>6.8 WinDivertHelperParseIPv4Address</h3></a>
 <table border="1" cellpadding="5"><tr><td>
 <pre>
-BOOL <b>DivertHelperParseIPv4Address</b>(
+BOOL <b>WinDivertHelperParseIPv4Address</b>(
     __in const char *addrStr,
     __out_opt UINT32 *pAddr
 );
@@ -944,10 +1067,10 @@ If non-<tt>NULL</tt>, the result is stored in <tt>pAddr</tt>.
 </p>
 <dd></dl>
 
-<a name="divert_help_parse_ipv6_address"><h3>6.9 DivertHelperParseIPv6Address</h3></a>
+<a name="divert_help_parse_ipv6_address"><h3>6.9 WinDivertHelperParseIPv6Address</h3></a>
 <table border="1" cellpadding="5"><tr><td>
 <pre>
-BOOL <b>DivertHelperParseIPv6Address</b>(
+BOOL <b>WinDivertHelperParseIPv6Address</b>(
     __in const char *addrStr,
     __out_opt UINT32 *pAddr
 );
@@ -973,10 +1096,10 @@ to hold a 16-byte IPv6 address.
 </p>
 <dd></dl>
 
-<a name="divert_helper_calc_checksums"><h3>6.10 DivertHelperCalcChecksums</h3></a>
+<a name="divert_helper_calc_checksums"><h3>6.10 WinDivertHelperCalcChecksums</h3></a>
 <table border="1" cellpadding="5"><tr><td>
 <pre>
-UINT <b>DivertHelperCalcChecksums</b>(
+UINT <b>WinDivertHelperCalcChecksums</b>(
     __inout PVOID pPacket,
     __in UINT packetLen,
     __in UINT64 flags
@@ -991,15 +1114,15 @@ UINT <b>DivertHelperCalcChecksums</b>(
 <li> <tt>packetLen</tt>: The total length of the packet <tt>pPacket</tt>.</li>
 <li> <tt>flags</tt>: One or more of the following flags:
 <ul>
-<li> <tt>DIVERT_HELPER_NO_IP_CHECKSUM</tt>: Do not calculate the IPv4
+<li> <tt>WINDIVERT_HELPER_NO_IP_CHECKSUM</tt>: Do not calculate the IPv4
     checksum.</li>
-<li> <tt>DIVERT_HELPER_NO_ICMP_CHECKSUM</tt>: Do not calculate the ICMP
+<li> <tt>WINDIVERT_HELPER_NO_ICMP_CHECKSUM</tt>: Do not calculate the ICMP
     checksum.</li>
-<li> <tt>DIVERT_HELPER_NO_ICMPV6_CHECKSUM</tt>: Do not calculate the ICMPv6
+<li> <tt>WINDIVERT_HELPER_NO_ICMPV6_CHECKSUM</tt>: Do not calculate the ICMPv6
     checksum.</li>
-<li> <tt>DIVERT_HELPER_NO_TCP_CHECKSUM</tt>: Do not calculate the TCP
+<li> <tt>WINDIVERT_HELPER_NO_TCP_CHECKSUM</tt>: Do not calculate the TCP
     checksum.</li>
-<li> <tt>DIVERT_HELPER_NO_UDP_CHECKSUM</tt>: Do not calculate the UDP
+<li> <tt>WINDIVERT_HELPER_NO_UDP_CHECKSUM</tt>: Do not calculate the UDP
     checksum.</li>
 </ul></li>
 </ul>
@@ -1012,7 +1135,7 @@ The number of checksums calculated.
 in the given packet.
 Individual checksum calculations may be disabled via the appropriate flag.
 Typically this function should be invoked on a modified packet before it is
-injected with <a href="#divert_send"><tt>DivertSend()</tt></a>.
+injected with <a href="#divert_send"><tt>WinDivertSend()</tt></a>.
 </p><p>
 This function will calculate each checksum from scratch, even if the existing
 checksum is correct.
@@ -1026,7 +1149,7 @@ instead (not provided by this API).
 <a name="filter_language"><h2>7. Filter Language</h2></a>
 
 <p>
-The <a href="#divert_open"><tt>DivertOpen()</tt></a> function accepts a
+The <a href="#divert_open"><tt>WinDivertOpen()</tt></a> function accepts a
 string containing a <i>filter expression</i>.
 Only packets that match the filter expression are diverted.
 Any other packet is allowed to continue as per normal.
@@ -1037,7 +1160,7 @@ For example, a URL blacklist filter would only be interested in packets that
 contain URLs.
 This could be achieved via the following filter.
 <pre>
-HANDLE handle = DivertOpen(
+HANDLE handle = WinDivertOpen(
     "outbound and "
     "tcp.PayloadLength &gt; 0 and "
     "tcp.DstPort == 80", 0, 0, 0);
@@ -1064,6 +1187,7 @@ where <tt>op</tt> is one of the following:
 </p><p>
 <center>
 <table border="1" cellpadding="5">
+<tr><th>Operator</th><th>Description</th></tr>
 <tr><td><tt>==</tt> or <tt>=</tt></td><td>Equal</td></tr>
 <tr><td><tt>!=</tt></td><td>Not equal</td></tr>
 <tr><td><tt>&lt;</tt></td><td>Less-than</td></tr>
@@ -1083,6 +1207,7 @@ The possible fields are:
 </p><p>
 <center>
 <table border="1" cellpadding="5">
+<tr><th>Field</th><th>Description</th></tr>
 <tr><td><tt>outbound</tt></td><td>Is outbound?</td></tr>
 <tr><td><tt>inbound</tt></td><td>Is inbound?</td></tr>
 <tr><td><tt>ifIdx</tt></td><td>Interface index</td></tr>
@@ -1093,13 +1218,13 @@ The possible fields are:
 <tr><td><tt>icmpv6</tt></td><td>Is ICMPv6?</td></tr>
 <tr><td><tt>tcp</tt></td><td>Is TCP?</td></tr>
 <tr><td><tt>udp</tt></td><td>Is UDP?</td></tr>
-<tr><td><tt>ip.*</tt></td><td>IPv4 fields (see <tt>DIVERT_IPHDR</tt>)</td></tr>
-<tr><td><tt>ipv6.*</tt></td><td>IPv6 fields (see <tt>DIVERT_IPV6HDR</tt>)</td></tr>
-<tr><td><tt>icmp.*</tt></td><td>ICMP fields (see <tt>DIVERT_ICMPHDR</tt>)</td></tr>
-<tr><td><tt>icmpv6.*</tt></td><td>ICMPV6 fields (see <tt>DIVERT_ICMPV6HDR</tt>)</td></tr>
-<tr><td><tt>tcp.*</tt></td><td>TCP fields (see <tt>DIVERT_TCPHDR</tt>)</td></tr>
+<tr><td><tt>ip.*</tt></td><td>IPv4 fields (see <tt>WINDIVERT_IPHDR</tt>)</td></tr>
+<tr><td><tt>ipv6.*</tt></td><td>IPv6 fields (see <tt>WINDIVERT_IPV6HDR</tt>)</td></tr>
+<tr><td><tt>icmp.*</tt></td><td>ICMP fields (see <tt>WINDIVERT_ICMPHDR</tt>)</td></tr>
+<tr><td><tt>icmpv6.*</tt></td><td>ICMPV6 fields (see <tt>WINDIVERT_ICMPV6HDR</tt>)</td></tr>
+<tr><td><tt>tcp.*</tt></td><td>TCP fields (see <tt>WINDIVERT_TCPHDR</tt>)</td></tr>
 <tr><td><tt>tcp.PayloadLength</tt></td><td>The TCP payload length</td></tr>
-<tr><td><tt>udp.*</tt></td><td>UDP fields (see <tt>DIVERT_UDPHDR</tt>)</td></tr>
+<tr><td><tt>udp.*</tt></td><td>UDP fields (see <tt>WINDIVERT_UDPHDR</tt>)</td></tr>
 <tr><td><tt>udp.PayloadLength</tt></td><td>The UDP payload length</td></tr>
 </table>
 </center>
@@ -1116,7 +1241,7 @@ contain a TCP header.
 <li>
 Divert all outbound web traffic:
 <pre>
-HANDLE handle = DivertOpen(
+HANDLE handle = WinDivertOpen(
         "outbound and "
         "(tcp.DstPort == 80 or udp.DstPort == 53)",
         0, 0, 0
@@ -1126,7 +1251,7 @@ HANDLE handle = DivertOpen(
 <li>
 Divert all inbound TCP SYNs:
 <pre>
-HANDLE handle = DivertOpen(
+HANDLE handle = WinDivertOpen(
         "inbound and "
         "tcp.Syn",
         0, 0, 0
@@ -1136,7 +1261,7 @@ HANDLE handle = DivertOpen(
 <li>
 Divert only (inbound) local traffic:
 <pre>
-HANDLE handle = DivertOpen(
+HANDLE handle = WinDivertOpen(
         "inbound and ("
         "(ip.DstAddr &gt;= 127.0.0.1 and ip.DstAddr &lt;= 127.255.255.255) or"
         "ipv6.DstAddr == ::1)",
@@ -1147,13 +1272,13 @@ HANDLE handle = DivertOpen(
 <li>
 Divert all traffic:
 <pre>
-HANDLE handle = DivertOpen("true", 0, 0, 0);
+HANDLE handle = WinDivertOpen("true", 0, 0, 0);
 </pre>
 </li>
 <li>
 Divert no traffic:
 <pre>
-HANDLE handle = DivertOpen("false", 0, 0, 0);
+HANDLE handle = WinDivertOpen("false", 0, 0, 0);
 </pre>
 This is useful for packet injection.
 </ol>
@@ -1219,12 +1344,12 @@ The following basic template for a WinDivert application.
 The basic idea is to open a WinDivert handle, then enter a
 capture-modify-reinject loop:
 <pre>
-    HANDLE handle;          // Divert handle
-    DIVERT_ADDRESS addr;    // Packet address
+    HANDLE handle;          // WinDivert handle
+    WINDIVERT_ADDRESS addr; // Packet address
     char packet[MAXBUF];    // Packet buffer
     UINT packetLen;
 
-    handle = DivertOpen("...", 0, 0, 0);   // Open some filter
+    handle = WinDivertOpen("...", 0, 0, 0);   // Open some filter
     if (handle == INVALID_HANDLE_VALUE)
     {
         // Handle error
@@ -1234,7 +1359,7 @@ capture-modify-reinject loop:
     // Main capture-modify-inject loop:
     while (TRUE)
     {
-        if (!DivertRecv(handle, packet, sizeof(packet), &amp;addr, &amp;packetLen))
+        if (!WinDivertRecv(handle, packet, sizeof(packet), &amp;addr, &amp;packetLen))
         {
             // Handle recv error
             continue;
@@ -1242,7 +1367,7 @@ capture-modify-reinject loop:
 
         // Modify packet.
 
-        if (!DivertSend(handle, packet, packetLen, &amp;addr, NULL))
+        if (!WinDivertSend(handle, packet, packetLen, &amp;addr, NULL))
         {
             // Handle send error
             continue;
@@ -1250,9 +1375,9 @@ capture-modify-reinject loop:
     }
 </pre>
 For applications that do not need to modify the packet, a better approach is
-to open the WinDivert handle with the <tt>DIVERT_FLAG_SNIFF</tt> flag set,
+to open the WinDivert handle with the <tt>WINDIVERT_FLAG_SNIFF</tt> flag set,
 and not re-inject the packet with
-<a href="#divert_send"><tt>DivertSend()</tt></a>.
+<a href="#divert_send"><tt>WinDivertSend()</tt></a>.
 See the <tt>netdump.exe</tt> sample program for an example of this usage.
 </p>
 
@@ -1273,7 +1398,7 @@ They are
 <li><i>No IPv6 extension header support</i>:
     Currently there is no filter support for IPv6 packets with extension
     headers.
-    The work around is to capture all IPv6 traffic.
+    The work around is to capture all IPv6 traffic.</li>
 </ul>
 </p>
 
