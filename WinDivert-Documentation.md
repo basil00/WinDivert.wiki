@@ -1,3 +1,9 @@
+<!doctype html>
+<html>
+<head>
+    <title>WinDivert 1.1 Documentation</title>
+</head>
+<body>
 <h1>WinDivert 1.1: Windows Packet Divert</h1>
 <h2>Table of Contents</h2>
 <ul>
@@ -50,10 +56,10 @@
 <p>
 WinDivert is a user-mode 
 capture/sniffing/modification/blocking/re-injection package for
-Windows Vista, Windows Server 2008, and Windows 7.
+Windows Vista, Windows Server 2008, Windows 7, and Windows 8.
 WinDivert can be used to implement user-mode packet filters, packet sniffers,
 firewalls, NAT, VPNs, tunneling applications, etc., without the need to
-write kernel-level code.
+write kernel-mode code.
 </p>
 <p>
 The main features of the WinDivert are:
@@ -71,8 +77,8 @@ The main features of the WinDivert are:
 </ul>
 </p><p>
 WinDivert provides similar functionality to
-<tt>divert</tt> sockets in FreeBSD/MacOS, <tt>NETLINK</tt> sockets in Linux,
-and some commercial packages such as <tt>WinPkFilter</tt> for Windows.
+<tt>divert</tt> sockets from FreeBSD/MacOS, <tt>NETLINK</tt> sockets from
+Linux, and some commercial packages such as <tt>WinPkFilter</tt> for Windows.
 WinDivert also supports passive packet sniffing similar to <tt>Winpcap</tt>.
 </p>
 
@@ -98,10 +104,8 @@ This will build the following files and place them in the
 <tt>install\WDDK</tt> subdirectory:
 <ul>
 <li> <tt>WinDivert.dll</tt>: User-mode library.</li>
-<li> <tt>WinDivert.sys</tt>: Kernel-mode WDF/WFP call-out driver.</li>
-<li> <tt>WinDivert.inf</tt>: INF file for <tt>WinDivert.sys</tt>.</li>
-<li> <tt>WdfCoInstaller*.dll</tt>: Microsoft WDF co-installer for
-    <tt>WinDivert.sys</tt>.</li>
+<li> <tt>WinDivert32.sys</tt> or <tt>WinDivert64.sys</tt>:
+    Kernel-mode WDF/WFP call-out driver.</li>
 <li> <tt>*.exe</tt>: Sample applications from the <tt>divert\examples</tt>
     directory.</li>
 </ul></li>
@@ -113,10 +117,9 @@ See below for Visual Studio 2012 and MinGW support.
 
 <a name="driver_signing"><h3>2.1 Driver Signing</h3></a>
 <p>
-Before the WinDivert package can be used, the <tt>WinDivert.sys</tt> driver
-must contain a valid digital signature.
-This is Microsoft policy for all kernel drivers in recent versions of
-Windows.
+Before the WinDivert package can be used, the
+<tt>WinDivert32.sys</tt>/<tt>WinDivert64.sys</tt> driver
+must be digitally signed.
 See <a href="http://msdn.microsoft.com/en-us/windows/hardware/gg487317.aspx">Driver Signing Requirements for Windows</a>
 for more information.
 </p>
@@ -158,31 +161,134 @@ This will build MinGW compatible files and place them in the
 <a name="installing"><h2>3. Installing</h2></a>
 <p>
 WinDivert does not require any special installation.
-Simply place the <tt>WinDivert.dll</tt>, <tt>WinDivert.sys</tt>,
-<tt>WinDivert.inf</tt>, and <tt>WdfCoInstaller*.dll</tt> files are in your
-application's home directory.
+Depending on your target configuration, simply place the following files in
+your application's home directory:
+</p>
+<center>
+<table border="1" cellpadding="5" width="75%">
+<tr>
+<th>
+Application Type
+</th>
+<th>
+Target Windows Type
+</th>
+<th>
+Files Required
+</th>
+</tr>
+<tr>
+<td>
+32-bit
+</td>
+<td>
+32-bit Windows only
+</td>
+<td>
+<tt>WinDivert.dll</tt> (32-bit version) and <tt>WinDivert32.sys</tt>
+</td>
+</tr>
+<tr>
+<td>
+64-bit
+</td>
+<td>
+64-bit Windows only
+</td>
+<td>
+<tt>WinDivert.dll</tt> (64-bit version) and <tt>WinDivert64.sys</tt>
+</td>
+</tr>
+<tr>
+<td>
+32-bit
+</td>
+<td>
+Both 32-bit and 64-bit Windows
+</td>
+<td>
+<tt>WinDivert.dll</tt> (32-bit version), <tt>WinDivert32.sys</tt>,
+    and <tt>WinDivert64.sys</tt>
+</td>
+</tr>
+</table>
+</center>
+<p>
+The WinDivert driver is automatically (and silently) installed on demand
+whenever your application calls
+<a href="#divert_open"><tt>WinDivertOpen()</tt></a>.
+The calling application must have Administrator privileges.
 </p>
 <p>
-The WinDivert driver is installed on demand, i.e., when your application
-makes a call to <a href="#divert_open"><tt>WinDivertOpen()</tt></a> from
-<tt>WinDivert.dll</tt>.
-The driver is installed silently.
-The calling application must be running with Administrator privileges.
+The <tt>WinDivert.dll</tt> also depends on a C run-time library.
+This is not distributed with the WinDivert binaries, and must be 
+installed/distributed separately if required.
 </p>
+<center>
+<table border="1" cellpadding="5" width="75%">
+<tr>
+<th>
+Build/Compiler
+</th>
+<th>
+C-Runtime Dependency
+</th>
+<th>
+Installed on Windows by Default?
+</th>
+</tr>
+<tr>
+<td>
+WDDK (Windows Driver Kit 7.1)
+</td>
+<td>
+<tt>MSVCRT.dll</tt>
+</td>
+<td>
+Yes
+</td>
+</tr>
+<tr>
+<td>
+MSVC (Visual Studio 2012)
+</td>
+<td>
+<tt>MSVCRT110.dll</tt>
+</td>
+<td>
+No.
+Must be installed separately or included with your application.
+</td>
+</tr>
+<tr>
+<td>
+MINGW
+</td>
+<td>
+<tt>MSVCRT.dll</tt>
+</td>
+<td>
+Yes
+</td>
+</tr>
+</table>
+</center>
 
 <hr>
 <a name="uninstalling"><h2>4. Uninstalling</h2></a>
 <p>
-To uninstall, simply delete the <tt>WinDivert.dll</tt>, <tt>WinDivert.sys</tt>,
-<tt>WinDivert.inf</tt>, and <tt>WdfCoInstaller*.dll</tt> files.
-The WinDivert driver is silently uninstalled when the calling application
-terminates or unloads the <tt>WinDivert.dll</tt> library.
-The WinDivert driver can also be removed manually by issuing the following
+To uninstall, simply delete the <tt>WinDivert.dll</tt>,
+<tt>WinDivert32.sys</tt>, and <tt>WinDivert64.sys</tt> files.
+If already running, the WinDivert driver will be automatically
+uninstalled during the next machine reboot.
+The WinDivert driver can also be manually removed by issuing the following
 commands at the command prompt
 <pre>
 sc stop WinDivert1.1
 sc delete WinDivert1.1
 </pre>
+Note that this is not recommended as it will interfere with other
+applications that depend on WinDivert.
 </p>
 
 <hr>
@@ -194,7 +300,7 @@ To use the WinDivert package, a program/application must:
 <pre>
 #include "windivert.h"
 </pre></li>
-<li> Link or dynamically load the <tt>WinDivert.dll</tt> dynamic link
+<li> Link against or dynamically load the <tt>WinDivert.dll</tt> dynamic link
 library.</li>
 </ol>
 
@@ -275,26 +381,15 @@ Description
 </tr>
 <tr>
 <td>
-<tt>ERROR_INVALID_PARAMETER</tt>
-</td>
-<td>
-87
-</td>
-<td>
-This indicates an invalid packet filter string, layer, priority, or flags.
-</td>
-</tr>
-<tr>
-<td>
 <tt>ERROR_FILE_NOT_FOUND</tt>
 </td>
 <td>
 2
 </td>
 <td>
-One or more of the <tt>WinDivert.sys</tt>,
-<tt>WinDivert.inf</tt>, or <tt>WdfCoInstaller*.dll</tt> files were not
-found.
+The driver files
+<tt>WinDivert32.sys</tt> or <tt>WinDivert64.sys</tt>
+were not found.
 </td>
 </tr>
 <tr>
@@ -310,13 +405,25 @@ The calling application does not have Administrator privileges.
 </tr>
 <tr>
 <td>
+<tt>ERROR_INVALID_PARAMETER</tt>
+</td>
+<td>
+87
+</td>
+<td>
+This indicates an invalid packet filter string, layer, priority, or flags.
+</td>
+</tr>
+<tr>
+<td>
 <tt>ERROR_INVALID_IMAGE_HASH</tt>
 </td>
 <td>
 577
 </td>
 <td>
-The <tt>WinDivert.sys</tt> driver does not have a valid digital signature
+The <tt>WinDivert32.sys</tt> or <tt>WinDivert64.sys</tt> driver does not
+have a valid digital signature
 (see the <a href="#driver_signing">driver signing requirements</a> above).
 </td>
 </tr>
@@ -330,9 +437,7 @@ The <tt>WinDivert.sys</tt> driver does not have a valid digital signature
 <td>
 This error occurs for various reasons, including:
 <ol>
-<li> attempting to load the 32-bit <tt>WinDivert.sys</tt> driver on a 64-bit
-system (or vice versa);</li>
-<li> the <tt>WinDivert.sys</tt> driver is blocked by security software; or
+<li> the WinDivert driver is blocked by security software; or</li>
 <li> you are using a virtualization environment that does not support
 drivers.</li>
 </ol>
@@ -452,9 +557,8 @@ will calculate it before passing the packet to the user application.
 This flag disables this behavior.
 </table>
 </center>
-Note that only one of <tt>WINDIVERT_FLAG_SNIFF</tt>,
-<tt>WINDIVERT_FLAG_DROP</tt>, or <tt>WINDIVERT_FLAG_PASSTHRU</tt>
-may be set at the same time.
+Note that only one of <tt>WINDIVERT_FLAG_SNIFF</tt> or
+<tt>WINDIVERT_FLAG_DROP</tt> may be set at the same time.
 </p>
 </dd></dl>
 
@@ -648,6 +752,7 @@ BOOL <b>WinDivertSendEx</b>(
      <a href="#divert_open"><tt>WinDivertOpen()</tt></a>.</li>
 <li> <tt>pPacket</tt>: A buffer containing the packet to be injected.</li>
 <li> <tt>packetLen</tt>: The total length of the buffer <tt>pPacket</tt>.</li>
+<li> <tt>flags</tt>: Reserved, set to zero.</li>
 <li> <tt>pAddr</tt>: The <tt>WINDIVERT_ADDRESS</tt> for the injected packet.</li>
 <li> <tt>sendLen</tt>: The total number of bytes injected.
      Can be <tt>NULL</tt> if this information is not required.</li>
@@ -1391,14 +1496,16 @@ They are
 <li><i>Injecting inbound ICMP/ICMPv6 messages</i>:
     For some ICMP/ICMPv6 messages, inbound injection does not work.
     An error will be returned and the packet will be lost.
-    It is suspected that this is an issue with the WFP framework on which
-    WinDivert is built.
     The work-around is to inject inbound ICMP messages as <tt>outbound</tt>.
     </li>
 <li><i>No IPv6 extension header support</i>:
     Currently there is no filter support for IPv6 packets with extension
     headers.
     The work around is to capture all IPv6 traffic.</li>
+<li><i>The forward layer does not interact well with the Windows NAT</i>:
+    It is not possible to block packets pre-NAT with WinDivert.
+    As a general principle, you should not try and mix WinDivert at the
+    forward layer with the Windows NAT implementation.
 </ul>
 </p>
 
@@ -1424,3 +1531,8 @@ You should have received a copy of the GNU Lesser General Public License
 along with this program.  If not, see &lt;http://www.gnu.org/licenses/&gt;.
 </pre>
 </p>
+<br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br>
+<br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br>
+<br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br>
+</body>
+</html>
