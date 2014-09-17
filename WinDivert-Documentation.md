@@ -1,9 +1,3 @@
-<!doctype html>
-<html>
-<head>
-    <title>WinDivert 1.1 Documentation</title>
-</head>
-<body>
 <h1>WinDivert 1.1: Windows Packet Divert</h1>
 <h2>Table of Contents</h2>
 <ul>
@@ -1531,8 +1525,3 @@ You should have received a copy of the GNU Lesser General Public License
 along with this program.  If not, see &lt;http://www.gnu.org/licenses/&gt;.
 </pre>
 </p>
-<br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br>
-<br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br>
-<br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br>
-</body>
-</html>
