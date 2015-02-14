@@ -1,3 +1,9 @@
+<!doctype html>
+<html>
+<head>
+    <title>WinDivert 1.1 Documentation</title>
+</head>
+<body>
 <h1>WinDivert 1.1: Windows Packet Divert</h1>
 <h2>Table of Contents</h2>
 <ul>
@@ -1162,7 +1168,9 @@ Use <tt>GetLastError()</tt> to get the reason for the error.
 </p><p>
 <b>Remarks</b><br>
 Parses an IPv4 address stored in <tt>addrStr</tt>.
-If non-<tt>NULL</tt>, the result is stored in <tt>pAddr</tt>.
+If non-<tt>NULL</tt>, the result is stored in <tt>pAddr</tt>
+in host-byte-order.
+Use <tt>htonl()</tt> to convert the result into network-byte-order.
 </p>
 <dd></dl>
 
@@ -1192,6 +1200,18 @@ Parses an IPv6 address stored in <tt>addrStr</tt>.
 If non-<tt>NULL</tt>, the result is stored in <tt>pAddr</tt>.
 The <tt>pAddr</tt> parameter is assumed to point to a buffer large enough
 to hold a 16-byte IPv6 address.
+Given an IPv6 address of the form
+<tt>0011:2233:4455:6677:8899:aabb:ccdd:eeff</tt>, then
+the result is ordered as follows:
+<pre>
+pAddr[0] = 0x00112233
+pAddr[1] = 0x44556677
+pAddr[2] = 0x8899aabb
+pAddr[3] = 0xccddeeff
+</pre>
+where each <tt>pAddr[i]</tt> is in host-byte-order.
+The result can be converted into network-byte-order by setting
+<tt>pAddr[i] = htonl(pAddr[i])</tt> for each <tt>i</tt>.
 </p>
 <dd></dl>
 
@@ -1492,10 +1512,6 @@ They are
     An error will be returned and the packet will be lost.
     The work-around is to inject inbound ICMP messages as <tt>outbound</tt>.
     </li>
-<li><i>No IPv6 extension header support</i>:
-    Currently there is no filter support for IPv6 packets with extension
-    headers.
-    The work around is to capture all IPv6 traffic.</li>
 <li><i>The forward layer does not interact well with the Windows NAT</i>:
     It is not possible to block packets pre-NAT with WinDivert.
     As a general principle, you should not try and mix WinDivert at the
@@ -1525,3 +1541,8 @@ You should have received a copy of the GNU Lesser General Public License
 along with this program.  If not, see &lt;http://www.gnu.org/licenses/&gt;.
 </pre>
 </p>
+<br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br>
+<br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br>
+<br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br>
+</body>
+</html>
