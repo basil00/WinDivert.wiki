@@ -1,8 +1,3 @@
-<!doctype html>
-<html>
-<head>
-    <title>WinDivert 1.1 Documentation</title>
-</head>
 <body>
 <h1>WinDivert 1.1: Windows Packet Divert</h1>
 <h2>Table of Contents</h2>
