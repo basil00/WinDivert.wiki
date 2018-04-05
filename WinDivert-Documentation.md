@@ -1,9 +1,3 @@
-<!doctype html>
-<html>
-<head>
-    <title>WinDivert 1.4 Documentation</title>
-</head>
-<body>
 <h1>WinDivert 1.4: Windows Packet Divert</h1>
 <h2>Table of Contents</h2>
 <ul>
@@ -1858,5 +1852,3 @@ with this program; if not, write to the Free Software Foundation, Inc.,
 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301 USA.
 </pre>
 </p>
-</body>
-</html>
