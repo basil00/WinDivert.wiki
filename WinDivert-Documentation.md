@@ -1,5 +1,10 @@
+<!doctype html>
+<html>
+<head>
+    <title>WinDivert 1.4 Documentation</title>
+</head>
 <body>
-<h1>WinDivert 1.1: Windows Packet Divert</h1>
+<h1>WinDivert 1.4: Windows Packet Divert</h1>
 <h2>Table of Contents</h2>
 <ul>
 <li><a href="#introduction">1. Introduction</a></li>
@@ -35,6 +40,8 @@
 <li><a href="#divert_help_parse_ipv4_address">6.8 WinDivertHelperParseIPv4Address</li>
 <li><a href="#divert_help_parse_ipv6_address">6.9 WinDivertHelperParseIPv6Address</li>
 <li><a href="#divert_helper_calc_checksums">6.10 WinDivertHelperCalcChecksums</a></li>
+<li><a href="#divert_helper_check_filter">6.11 WinDivertHelperCheckFilter</a></li>
+<li><a href="#divert_helper_eval_filter">6.12 WinDivertHelperEvalFilter</a></li>
 </ul>
 <li><a href="#filter_language">7. Filter Language</a></li>
 <ul>
@@ -279,8 +286,8 @@ uninstalled during the next machine reboot.
 The WinDivert driver can also be manually removed by issuing the following
 commands at the command prompt
 <pre>
-sc stop WinDivert1.1
-sc delete WinDivert1.1
+sc stop WinDivert1.4
+sc delete WinDivert1.4
 </pre>
 Note that this is not recommended as it will interfere with other
 applications that depend on WinDivert.
@@ -304,9 +311,15 @@ library.</li>
 <pre>
 typedef struct
 {
+    INT64  Timestamp;
     UINT32 IfIdx;
     UINT32 SubIfIdx;
-    UINT8  Direction;
+    UINT8  Direction:1;
+    UINT8  Loopback:1;
+    UINT8  Impostor:1;
+    UINT8  PseudoIPChecksum:1;
+    UINT8  PseudoTCPChecksum:1;
+    UINT8  PseudoUDPChecksum:1;
 } <b>WINDIVERT_ADDRESS</b>, *<b>PWINDIVERT_ADDRESS</b>;
 </pre>
 </td></tr></table>
@@ -314,6 +327,8 @@ typedef struct
 <p>
 <b>Fields</b>
 <ul>
+<li> <tt>Timestamp</tt>: A timestamp indicating when WinDivert first captured
+    the packet.</li>
 <li> <tt>IfIdx</tt>: The interface index on which the packet arrived
     (for inbound packets), or is to be sent (for outbound packets).</li>
 <li> <tt>SubIfIdx</tt>: The sub-interface index for <tt>IfIdx</tt>.</li>
@@ -325,12 +340,70 @@ packets.</li>
 <li> <tt>WINDIVERT_DIRECTION_INBOUND</tt> with value 1 for <i>inbound</i>
 packets.</li>
 </ul></li>
+<li> <tt>Loopback</tt>: Set to <tt>1</tt> for loopback packets, <tt>0</tt>
+otherwise</li>
+<li> <tt>Impostor</tt>: Set to <tt>1</tt> for <q>impostor</q> packets,
+<tt>0</tt> otherwise.</li>
+<li> <tt>PseudoIPChecksum</tt>: Set to <tt>1</tt> for packets with a
+<i>pseudo</i> IPv4 checksum, <tt>0</tt> otherwise.</li>
+<li> <tt>PseudoTCPChecksum</tt>: Set to <tt>1</tt> for packets with a
+<i>pseudo</i> TCP checksum, <tt>0</tt> otherwise.</li>
+<li> <tt>PseudoTCPChecksum</tt>: Set to <tt>1</tt> for packets with a
+<i>pseudo</i> UDP checksum, <tt>0</tt> otherwise.</li>
 </ul>
 </p><p>
 <b>Remarks</b><br>
-The <tt>WINDIVERT_ADDRESS</tt> structure represents the "address" of a captured
-or injected packet.
-The address includes the packet's network interfaces and the packet direction.
+The <a href="#divert_address"><tt>WINDIVERT_ADDRESS</tt></a> structure
+represents the "address" of a captured or injected packet.
+The address includes the packet's timestamp, network interfaces, direction
+and other information.
+</p><p>
+The <tt>Timestamp</tt> indicates when the packet was first
+captured by WinDivert.
+It uses the same clock as
+<a href="https://msdn.microsoft.com/en-us/library/windows/desktop/ms644904(v=vs.85).aspx"><tt>QueryPerformanceCounter()</tt></a>.
+The <tt>Timestamp</tt> value is ignored by
+<a href="#divert_send"><tt>WinDivertSend()</tt></a>.
+</p><p>
+The <tt>IfIdx</tt>/<tt>SubIfIdx</tt> indicate the packet's network adapter
+(a.k.a. interface) index.
+These values are ignored for <i>outbound</i> packets.
+</p><p>
+The <tt>Direction</tt> field is set to <tt>WINDIVERT_DIRECTION_OUTBOUND</tt>
+(<tt>0</tt>) for outbound packets, and
+<tt>WINDIVERT_DIRECTION_INBOUND</tt> (<tt>1</tt>) for inbound packets.
+This field is ignored for <i>forward</i> packets.
+</p><p>
+The <tt>Loopback</tt> flag is set for <i>loopback</i> packets.
+Note that Windows considers any packet originating from, and destined to, the
+current machine to be a loopback packet, so loopback packets are not
+limited to localhost addresses.
+Note that WinDivert considers loopback packets to be
+<i>outbound only</i>, and will not capture loopback packets on the
+inbound path.
+</p><p>
+The <tt>Impostor</tt> flag is set for <i>impostor</i> packets.
+An impostor packet is any packet injected by another driver rather than
+originating from the network or Windows TCP/IP stack.
+Impostor packets are problematic since they can cause infinite loops,
+where a packet injected by <a href="#divert_send"><tt>WinDivertSend()</tt></a> 
+is captured again by <a href="#divert_recv"><tt>WinDivertRecv()</tt></a>.
+For more information, see <a href="#divert_send"><tt>WinDivertSend()</tt></a>.
+</p><p>
+The <tt>Pseudo*Checksum</tt> flags indicate whether the packet uses
+<i>full</i> or <i>pseudo</i> checksums.
+Pseudo checksums will typically be used if the network adapter supports
+<i>IP/TCP/UDP checksum offloading</i>, which means that the network
+hardware calculates/validates checksums rather than the Windows TCP/IP stack.
+For outbound IPv4, the pseudo checksum is always <tt>0</tt>, and for
+TCP/UDP the pseudo checksum is the ones compliment sum over the
+corresponding TCP/UDP checksum <i>pseudo header</i>.
+For inbound packets, the pseudo checksums may be arbitrary values.
+Pseudo checksums are generally cheaper to calculate, but will only work
+if the underlying network hardware supports it.
+Typically modified packets should preserve these flags, and newly
+crafted packets should clear these flags unless the application manually
+verifies checksum offloading is enabled.
 </p>
 </dd></dl>
 
@@ -438,6 +511,18 @@ drivers.</li>
 </ol>
 </td>
 </tr>
+<tr>
+<td>
+<tt>EPT_S_NOT_REGISTERED</tt>
+</td>
+<td>
+1753
+</td>
+<td>
+This error occurs when the <i>Base Filtering Engine</i> service has been
+disabled.
+</td>
+</tr>
 </table>
 </center>
 </p><p>
@@ -543,13 +628,18 @@ WinDivert <a href="#filter_language">filter language</a>.
 </tr>
 <tr>
 <td>
-<tt>WINDIVERT_FLAG_NO_CHECKSUM</tt>
+<tt>WINDIVERT_FLAG_DEBUG</tt>
 </td>
 <td>
-By default WinDivert ensures that each diverted packet has a valid checksum.
-If the checksum is missing (e.g. with TCP checksum offloading), WinDivert
-will calculate it before passing the packet to the user application.
-This flag disables this behavior.
+This flag causes <a href="#divert_recv"><tt>WinDivertRecv()</tt></a> to block
+until the injected packet <i>exits</i> the Windows TCP/IP stack.
+By default, <a href="#divert_recv"><tt>WinDivertRecv()</tt></a> does not
+block and returns immediately after the packet <i>enters</i> the
+TCP/IP stack.
+The default mode is faster, but will not return an error code if the
+packet is lost or rejected for any reason; making debugging difficult.
+</td>
+</tr>
 </table>
 </center>
 Note that only one of <tt>WINDIVERT_FLAG_SNIFF</tt> or
@@ -577,7 +667,9 @@ BOOL <b>WinDivertRecv</b>(
      <a href="#divert_open"><tt>WinDivertOpen()</tt></a>.</li>
 <li> <tt>pPacket</tt>: A buffer for the captured packet.</li>
 <li> <tt>packetLen</tt>: The length of the buffer <tt>pPacket</tt>.</li>
-<li> <tt>pAddr</tt>: The <tt>WINDIVERT_ADDRESS</tt> of the captured packet.</li>
+<li> <tt>pAddr</tt>: The
+    <a href="#divert_address"><tt>WINDIVERT_ADDRESS</tt></a> of the captured
+    packet.</li>
 <li> <tt>recvLen</tt>: The total number of bytes written to <tt>pPacket</tt>.
      Can be <tt>NULL</tt> if this information is not required.</li>
 </ul>
@@ -610,8 +702,11 @@ Packets are not queued indefinitely, and if not handled in a timely manner,
 any captured packet may be dropped.
 The amount of time a packet is queued can be controlled with the
 <a href="#divert_set_param"><tt>WinDivertSetParam()</tt></a> function.
-</p>
-<p>
+</p><p>
+Captured packets are guaranteed to have correct checksums, or
+pseudo checksums, as indicated by the <tt>Pseudo*Checksum</tt> flags
+from the <a href="#divert_address"><tt>WINDIVERT_ADDRESS</tt></a>.
+</p><p>
 <a href="#divert_recv"><tt>WinDivertRecv()</tt></a> should not be used on any
 WinDivert handle created with the <tt>WINDIVERT_FLAG_DROP</tt> set.
 </p>
@@ -640,7 +735,9 @@ BOOL <b>WinDivertRecvEx</b>(
 <li> <tt>pPacket</tt>: A buffer for the captured packet.</li>
 <li> <tt>packetLen</tt>: The length of the buffer <tt>pPacket</tt>.</li>
 <li> <tt>flags</tt>: Reserved, set to zero.</li>
-<li> <tt>pAddr</tt>: The <tt>WINDIVERT_ADDRESS</tt> of the captured packet.</li>
+<li> <tt>pAddr</tt>: The
+    <a href="#divert_address"><tt>WINDIVERT_ADDRESS</tt></a>  of the captured
+    packet.</li>
 <li> <tt>recvLen</tt>: The total number of bytes written to <tt>pPacket</tt>.
      Can be <tt>NULL</tt> if this information is not required.</li>
 <li> <tt>lpOverlapped</tt>: An optional pointer to a <tt>OVERLAPPED</tt>
@@ -683,7 +780,9 @@ BOOL <b>WinDivertSend</b>(
      <a href="#divert_open"><tt>WinDivertOpen()</tt></a>.</li>
 <li> <tt>pPacket</tt>: A buffer containing the packet to be injected.</li>
 <li> <tt>packetLen</tt>: The total length of the buffer <tt>pPacket</tt>.</li> 
-<li> <tt>pAddr</tt>: The <tt>WINDIVERT_ADDRESS</tt> for the injected packet.</li>
+<li> <tt>pAddr</tt>: The
+    <a href="#divert_address"><tt>WINDIVERT_ADDRESS</tt></a> for the injected
+    packet.</li>
 <li> <tt>sendLen</tt>: The total number of bytes injected.
      Can be <tt>NULL</tt> if this information is not required.</li>
 </ul>
@@ -692,6 +791,44 @@ BOOL <b>WinDivertSend</b>(
 <tt>TRUE</tt> if a packet was successfully injected, or <tt>FALSE</tt> if
 an error occurred.
 Use <tt>GetLastError()</tt> to get the reason for the error.
+</p><p>
+Common errors include:
+<center>
+<table border="1" cellpadding="5" width="75%">
+<tr>
+<th>
+Name
+</th>
+<th>
+Code
+</th>
+<th>
+Description
+</th>
+</tr>
+<tr>
+<td>
+<tt>ERROR_HOST_UNREACHABLE</tt>
+</td>
+<td>
+1232
+</td>
+<td>
+This error occurs when an <i>impostor</i> packet (with
+<tt>pAddr-&gt;Impostor</tt> set to <tt>1</tt>) is injected and the
+<tt>ip.TTL</tt> or <tt>ipv6.HopLimit</tt> field goes to zero.
+This is a defense of <q>last resort</q> against infinite loops caused by
+impostor packets.
+</td>
+</tr>
+</table>
+</center>
+</p><p>
+Note that a return value of <tt>TRUE</tt> does not necessarily mean the
+packet was accepted by the Windows TCP/IP stack.
+For better error messages (at the cost of performance), pass the
+<tt>WINDIVERT_FLAG_DEBUG</tt> flag to <a
+href="#divert_open"><tt>WinDivertOpen()</tt></a>.
 </p><p>
 <b>Remarks</b><br>
 Injects a packet into the network stack.
@@ -722,6 +859,22 @@ fields are currently ignored and may be arbitrary values.
 Injecting an inbound packet on the outbound path <i>may</i> work (for some
 types of packets), however this should be considered "undocumented" behavior,
 and may be changed in the future.
+</p><p>
+For <i>impostor</i> packets (where the <tt>Impostor</tt> field of
+<tt>pAddr</tt> set to <tt>1</tt>) WinDivert will automatically decrement the
+<tt>ip.TTL</tt> or <tt>ipv6.HopLimit</tt> fields for the injected packet.
+This is to mitigate infinite loops since WinDivert cannot prevent
+impostor packets from being captured again by
+<a href="#divert_recv"><tt>WinDivertRecv()</tt></a>.
+</p><p>
+Injected packets must have the correct checksums.
+Correct checksums can be calculated using the
+<a
+href="#divert_helper_calc_checksums"><tt>WinDivertHelperCalcChecksums()</tt></a>
+function.
+Note that packets returned by
+<a href="#divert_recv"><tt>WinDivertRecv()</tt></a> are 
+guaranteed to have correct checksums.
 </p>
 </dd></dl>
 
@@ -748,7 +901,9 @@ BOOL <b>WinDivertSendEx</b>(
 <li> <tt>pPacket</tt>: A buffer containing the packet to be injected.</li>
 <li> <tt>packetLen</tt>: The total length of the buffer <tt>pPacket</tt>.</li>
 <li> <tt>flags</tt>: Reserved, set to zero.</li>
-<li> <tt>pAddr</tt>: The <tt>WINDIVERT_ADDRESS</tt> for the injected packet.</li>
+<li> <tt>pAddr</tt>: The
+    <a href="#divert_address"><tt>WINDIVERT_ADDRESS</tt></a> for the injected
+    packet.</li>
 <li> <tt>sendLen</tt>: The total number of bytes injected.
      Can be <tt>NULL</tt> if this information is not required.</li>
 <li> <tt>lpOverlapped</tt>: An optional pointer to a <tt>OVERLAPPED</tt>
@@ -840,8 +995,8 @@ Description
 <td>
 Sets the maximum length of the packet queue for
 <a href="#divert_recv"><tt>WinDivertRecv()</tt></a>.
-Currently the default value is 512, the minimum is 1, and the maximum 
-is 8192.
+Currently the default value is 2048, the minimum is 16, and the maximum
+is 16384.
 </td>
 </tr>
 <tr>
@@ -856,8 +1011,19 @@ processed by the application as soon as is possible.
 Note that this sets the <i>minimum</i> time a packet can be queued before 
 it can be dropped.
 The actual time may be exceed this value.
-Currently the default value is 512, the minimum is 128, and the maximum is
-2048.
+Currently the default value is 1000 (1s), the minimum is 20 (20ms), and the
+maximum is 8000 (8s).
+</td>
+</tr>
+<tr>
+<td>
+<tt>WINDIVERT_PARAM_QUEUE_SIZE</tt>
+</td>
+<td>
+Sets the maximum number of bytes that can be stored in the packet queue for
+<a href="#divert_recv"><tt>WinDivertRecv()</tt></a>.
+Currently the default value is 4194304 (4MB), the minimum is 65535 (64KB),
+and the maximum is 33554432 (32MB).
 </td>
 </tr>
 </table>
@@ -1216,6 +1382,7 @@ The result can be converted into network-byte-order by setting
 UINT <b>WinDivertHelperCalcChecksums</b>(
     __inout PVOID pPacket,
     __in UINT packetLen,
+    __in_opt PWINDIVERT_ADDRESS pAddr,
     __in UINT64 flags
 );
 </pre>
@@ -1226,6 +1393,8 @@ UINT <b>WinDivertHelperCalcChecksums</b>(
 <ul>
 <li> <tt>pPacket</tt>: The packet to be modified.</li>
 <li> <tt>packetLen</tt>: The total length of the packet <tt>pPacket</tt>.</li>
+<li> <tt>pAddr</tt>: Optional pointer to a
+    <a href="#divert_address"><tt>WINDIVERT_ADDRESS</tt></a> structure.</li>
 <li> <tt>flags</tt>: One or more of the following flags:
 <ul>
 <li> <tt>WINDIVERT_HELPER_NO_IP_CHECKSUM</tt>: Do not calculate the IPv4
@@ -1251,11 +1420,100 @@ Individual checksum calculations may be disabled via the appropriate flag.
 Typically this function should be invoked on a modified packet before it is
 injected with <a href="#divert_send"><tt>WinDivertSend()</tt></a>.
 </p><p>
-This function will calculate each checksum from scratch, even if the existing
-checksum is correct.
+By default this function will calculate each checksum from scratch, even if
+the existing checksum is correct.
 This may be inefficient for some applications.
 For better performance, incremental checksum calculations should be used
 instead (not provided by this API).
+</p><p>
+If <tt>pAddr</tt> is non-<tt>NULL</tt>, this function will calculate checksums
+based on the <tt>Pseudo*Checksum</tt> flags in the
+<a href="#divert_address"><tt>WINDIVERT_ADDRESS</tt></a> structure.
+This involves calculating pseudo checksums instead of full checksums if
+the corresponding address flag is set.
+The address structure should be the same as
+the one passed to <a href="#divert_send"><tt>WinDivertSend()</tt></a> to
+inject the packet.
+</p>
+</dd></dl>
+
+<a name="divert_helper_check_filter"><h3>6.11 WinDivertHelperCheckFilter</h3></a>
+<table border="1" cellpadding="5"><tr><td>
+<pre>
+BOOL <b>WinDivertHelperCheckFilter</b>(
+    __in const char *filter,
+    __in WINDIVERT_LAYER layer,
+    __out_opt const char **errorStr,
+    __out_opt UINT *errorPos
+);
+</pre>
+</td></tr></table>
+<dl><dd>
+<p>
+<b>Parameters</b><br>
+<ul>
+<li> <tt>filter</tt>: The packet filter string to be checked.</li>
+<li> <tt>layer</tt>: The layer.
+<li> <tt>errorStr</tt>: The error description.</li>
+<li> <tt>errorPos</tt>: The error position.</li>
+</ul>
+</p><p>
+<b>Return Value</b><br>
+<tt>TRUE</tt> if the packet filter string is valid, <tt>FALSE</tt> otherwise.
+</p><p>
+<b>Remarks</b><br>
+Checks if the given packet filter string is valid with respect to the
+<a href="#filter_language">filter language</a>.
+If the filter is invalid, then a human readable description of the error is
+returned by <tt>errorStr</tt> (if non-<tt>NULL</tt>), and the error's
+position is returned by <tt>errorPos</tt> (if non-<tt>NULL</tt>).
+</p><p>
+Note that all strings returned through <tt>errorStr</tt> are global static
+objects, and therefore do not need to be deallocated.
+<p>
+</dd></dl>
+
+<a name="divert_helper_eval_filter"><h3>6.12 WinDivertHelperEvalFilter</h3></a>
+<table border="1" cellpadding="5"><tr><td>
+<pre>
+BOOL <b>WinDivertHelperEvalFilter</b>(
+    __in const char *filter,
+    __in WINDIVERT_LAYER layer,
+    __in PVOID pPacket,
+    __in UINT packetLen,
+    __in PWINDIVERT_ADDRESS pAddr
+);
+</pre>
+</td></tr></table>
+<dl><dd>
+<p>
+<b>Parameters</b><br>
+<ul>
+<li> <tt>filter</tt>: The packet filter string to be evaluated.</li>
+<li> <tt>layer</tt>: The layer.
+<li> <tt>pPacket</tt>: The packet.</li>
+<li> <tt>packetLen</tt>: The total length of the packet <tt>pPacket</tt>.</li>
+<li> <tt>pAddr</tt>: The <tt>WINDIVERT_ADDRESS</tt> of the packet
+    <tt>pPacket</tt>.</li>
+</ul>
+</p><p>
+<b>Return Value</b><br>
+<tt>TRUE</tt> if the packet matches the filter string,
+    <tt>FALSE</tt> otherwise.
+</p><p>
+<b>Remarks</b><br>
+Evaluates the given packet against the given packet filter string.
+This function returns <tt>TRUE</tt> if the packet matches, and
+returns <tt>FALSE</tt> otherwise.
+</p><p>
+This function also returns <tt>FALSE</tt> if an error occurs, in which
+case <tt>GetLastError()</tt> can be used to get the reason for the error.
+Otherwise, if no error occurred, <tt>GetLastError()</tt> will return
+<tt>0</tt>.
+</p><p>
+Note that this function is relatively slow since the packet filter string
+will be (re)compiled for each call.
+This function is mainly intended for debugging or testing purposes.
 <p>
 </dd></dl>
 
@@ -1288,10 +1546,16 @@ This filter specifies that we should only divert traffic that is
 </p><p>
 A <i>filter</i> is a Boolean expression of the form:
 <pre>
-        <i>FILTER</i> := true | false | <i>FILTER</i> and <i>FILTER</i> | <i>FILTER</i> or <i>FILTER</i> | (<i>FILTER</i>) | <i>TEST</i>
+        <i>FILTER</i> := true | false | <i>FILTER</i> and <i>FILTER</i> | <i>FILTER</i> or <i>FILTER</i> | (<i>FILTER</i>) | (<i>FILTER</i>? <i>FILTER</i>: <i>FILTER</i>) | <i>TEST</i>
 </pre>
 C-style syntax <tt>&amp;&amp;</tt>, <tt>||</tt>, and <tt>!</tt> may also
 be used instead of <tt>and</tt>, <tt>or</tt>, and <tt>not</tt>, respectively.
+C-style <i>conditional operators</i> are also supported,
+where the expression <tt>(A? B: C)</tt> evaluates to:
+<ul>
+<li> <tt>B</tt> if <tt>A</tt> evaluates to <tt>true</tt>; or</li>
+<li> <tt>C</tt> if <tt>A</tt> evaluates to <tt>false</tt>.
+</ul>
 A <i>test</i> is of the following form:
 <pre>
         <i>TEST</i> := <i>TEST0</i> | not <i>TEST0</i>
@@ -1322,10 +1586,12 @@ The possible fields are:
 <center>
 <table border="1" cellpadding="5">
 <tr><th>Field</th><th>Description</th></tr>
-<tr><td><tt>outbound</tt></td><td>Is outbound?</td></tr>
-<tr><td><tt>inbound</tt></td><td>Is inbound?</td></tr>
+<tr><td><tt>outbound</tt></td><td>Is outbound? (only valid for <tt>WINDIVERT_LAYER_NETWORK</tt>)</td></tr>
+<tr><td><tt>inbound</tt></td><td>Is inbound? (only valid for <tt>WINDIVERT_LAYER_NETWORK</tt>)</td></tr>
 <tr><td><tt>ifIdx</tt></td><td>Interface index</td></tr>
 <tr><td><tt>subIfIdx</tt></td><td>Sub-interface index</td></tr>
+<tr><td><tt>loopback</tt></td><td>Is loopback packet?</td></tr>
+<tr><td><tt>impostor</tt></td><td>Is impostor packet?</td></tr>
 <tr><td><tt>ip</tt></td><td>Is IPv4?</td></tr>
 <tr><td><tt>ipv6</tt></td><td>Is IPv6?</td></tr>
 <tr><td><tt>icmp</tt></td><td>Is ICMP?</td></tr>
@@ -1353,10 +1619,10 @@ contain a TCP header.
 <p>
 <ol>
 <li>
-Divert all outbound web traffic:
+Divert all outbound (non-local) web traffic:
 <pre>
 HANDLE handle = WinDivertOpen(
-        "outbound and "
+        "outbound and !loopback and "
         "(tcp.DstPort == 80 or udp.DstPort == 53)",
         0, 0, 0
     );
@@ -1368,17 +1634,6 @@ Divert all inbound TCP SYNs:
 HANDLE handle = WinDivertOpen(
         "inbound and "
         "tcp.Syn",
-        0, 0, 0
-    );
-</pre>
-</li>
-<li>
-Divert only (inbound) local traffic:
-<pre>
-HANDLE handle = WinDivertOpen(
-        "inbound and ("
-        "(ip.DstAddr &gt;= 127.0.0.1 and ip.DstAddr &lt;= 127.255.255.255) or"
-        "ipv6.DstAddr == ::1)",
         0, 0, 0
     );
 </pre>
@@ -1449,6 +1704,13 @@ The sample programs are:
     packets from a single handle.
     This example is useful for performance testing, and as a starting point
     for more interesting applications.</li>
+<li><tt>streamdump.exe</tt>: A simple program that demonstrates how to
+    handle streams using WinDivert.
+    The basic idea is to divert outbound TCP connections to a local proxy
+    server which can capture or manipulate the stream.
+    The <tt>streamdump</tt> sample program also demonstrates usage of the
+    <a href="#divert_recv_ex"><tt>WinDivertRecvEx()</tt></a> and
+    <a href="#divert_send_ex"><tt>WinDivertSendEx()</tt></a> functions.</li>
 </ul>
 </p><p>
 The samples are intended for educational purposes only, and are not
@@ -1481,6 +1743,7 @@ capture-modify-reinject loop:
 
         // Modify packet.
 
+        WinDivertHelperCalcChecksums(packet, packetLen, &amp;addr, 0);
         if (!WinDivertSend(handle, packet, packetLen, &amp;addr, NULL))
         {
             // Handle send error
@@ -1503,26 +1766,67 @@ There are some limitations to the WinDivert package.
 They are
 <ul>
 <li><i>Injecting inbound ICMP/ICMPv6 messages</i>:
-    For some ICMP/ICMPv6 messages, inbound injection does not work.
-    An error will be returned and the packet will be lost.
-    The work-around is to inject inbound ICMP messages as <tt>outbound</tt>.
+    Calling <a href="#divert_send"><tt>WinDivertSend()</tt></a> will fail with
+    an error for certain types of inbound ICMP/ICMPv6 messages.
+    This is probably because the Windows TCP/IP stack does not handle
+    such messages.
+    Such errors are harmless and can be ignored.
     </li>
 <li><i>The forward layer does not interact well with the Windows NAT</i>:
     It is not possible to block packets pre-NAT with WinDivert.
     As a general principle, you should not try and mix WinDivert at the
     forward layer with the Windows NAT implementation.
+    </li>
+<li><i>Re-injecting unmodified packets can lead to infinite loops</i>:
+    If two or more Windows Filtering Platform (WFP) callout drivers
+    (including WinDivert applications) block and inject unmodified copies of
+    packets then this can lead to an infinite loop.
+    If such a loop occurs, 
+    <a href="#divert_send"><tt>WinDivertSend()</tt></a> will eventually fail
+    with error <tt>ERROR_HOST_UNREACHABLE</tt>.
+    Unfortunately, such errors are not easy to fix.
+    Some crude solutions include: (1) removing the incompatible driver, or
+    (2) ignoring all packets with <tt>ip.TTL</tt> or
+    <tt>ipv6.HopLimit</tt> less than the Windows <tt>DefaultTTL</tt>
+    registry value.
+    See <a href="https://github.com/basil00/Divert/issues/41">
+    GitHub issue #41</a> for more information.
+    </li>
+<li><i>WinDivert can cause the MSVC x86_64 debugger to deadlock</i>:
+    The deadlock occurs because the debugger uses local sockets.
+    Thus: the debugger pauses the WinDivert
+    application, which stops packets from being processed, which 
+    causes the debugger wait forever on input from a socket.
+    The deadlock can be avoided by ignoring loopback traffic.
+    See <a href="https://github.com/basil00/Divert/issues/26">
+    GitHub issue #26</a> for more information.
+    </li>
+<li><i>WinDivert can cause packets to be out-of-order</i>:
+    Simply running the <tt>passthru.exe</tt> sample program can cause
+    packets to become out-of-order.
+    This is not a bug, since there is no requirement for packets to
+    remain in-order.
+    However, this may affect other buggy software
+    (e.g. some buggy NAT implementations)
+    that incorrectly assume packets to be in-order.
+    </li>
 </ul>
 </p>
 
 <hr>
 <a name="license"><h2>10. License</h2></a>
 <p>
-This package is distributed <i>strictly</i> under the
+WinDivert is dual-licensed, and is available under the
 <a href="http://www.gnu.org/licenses/lgpl-3.0.txt">GNU Lesser General
-Public License (GPL) Version 3</a>.
-Please note the following:
+Public License (LGPL) Version 3</a> or the
+<a href="https://www.gnu.org/licenses/old-licenses/gpl-2.0.txt">
+GNU General Public License (GPL) Version 2</a>.
+Please see the notices below:
+</p>
+<p>
+<b>LGPL version 3</b>:
 <pre>
-This program is free software: you can redistribute it and/or modify
+WinDivert is free software: you can redistribute it and/or modify
 it under the terms of the GNU Lesser General Public License as published by
 the Free Software Foundation, either version 3 of the License, or
 (at your option) any later version.
@@ -1536,8 +1840,23 @@ You should have received a copy of the GNU Lesser General Public License
 along with this program.  If not, see &lt;http://www.gnu.org/licenses/&gt;.
 </pre>
 </p>
-<br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br>
-<br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br>
-<br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br>
+<p>
+<b>GPL version 2</b>:
+<pre>
+WinDivert is free software; you can redistribute it and/or modify
+it under the terms of the GNU General Public License as published by
+the Free Software Foundation; either version 2 of the License, or
+(at your option) any later version.
+
+This program is distributed in the hope that it will be useful,
+but WITHOUT ANY WARRANTY; without even the implied warranty of
+MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+GNU General Public License for more details.
+
+You should have received a copy of the GNU General Public License along
+with this program; if not, write to the Free Software Foundation, Inc.,
+51 Franklin Street, Fifth Floor, Boston, MA 02110-1301 USA.
+</pre>
+</p>
 </body>
 </html>
